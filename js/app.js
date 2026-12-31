@@ -260,7 +260,7 @@
       });
       box.appendChild(el("div", { class: "script" },
         el("p", { class: "lead", text: "What to say when you call" }),
-        el("p", { class: "quote", text: "\u201c" + script + "\u201d" }),
+        el("p", { class: "quote", text: "“" + script + "”" }),
         copyBtn,
         el("p", { class: "small-note" }, "CDC asks new mothers to tell staff they were pregnant in the last year. ", srcLink("cdc_hearher"))));
     } else {

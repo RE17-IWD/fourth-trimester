@@ -1,6 +1,6 @@
 # Demo video script (target 2:45, limit 3:00)
 
-Record on a phone-sized browser window. Click "Load sample data" before you start recording.
+Record on a phone-sized browser window. Open the first screen to show what the app is, then click "See a sample mom on day 9" on camera.
 
 | Time | On screen | Say |
 | --- | --- | --- |

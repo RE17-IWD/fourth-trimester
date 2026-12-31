@@ -69,11 +69,49 @@
     return state.phq.length ? state.phq[state.phq.length - 1] : null;
   }
 
+  // Simple line icons drawn for this app.
+  var ICONS = {
+    heart: "M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z",
+    pulse: "M3 12h4l2-5 4 10 2-5h6",
+    calendar: "M5 6h14v14H5z M5 10h14 M9 4v4 M15 4v4",
+    sprout: "M12 20V11 M12 11c0-4 3-6 7-6 0 4-3 6-7 6z M12 13c0-3-2-5-6-5 0 3 2 5 6 5z",
+    drop: "M12 4s6 6.5 6 10.5a6 6 0 0 1-12 0C6 10.5 12 4 12 4z",
+    smile: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z M9 14s1 1.5 3 1.5 3-1.5 3-1.5 M9.5 10h.01 M14.5 10h.01",
+    shield: "M12 3l7 3v5c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6z M9 12l2 2 4-4",
+    lock: "M7 11h10v9H7z M9 11V8a3 3 0 0 1 6 0v3",
+    book: "M5 4h9a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z M5 17a3 3 0 0 1 3-3h9",
+    clip: "M8 5h8v3H8z M6 6H5v15h14V6h-1 M9 12h6 M9 16h4",
+    alert: "M12 4l9 16H3z M12 10v4 M12 17h.01"
+  };
+  function icon(name) {
+    var ns = "http://www.w3.org/2000/svg";
+    var svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("class", "ico");
+    svg.setAttribute("aria-hidden", "true");
+    var p = document.createElementNS(ns, "path");
+    p.setAttribute("d", ICONS[name] || "");
+    svg.appendChild(p);
+    return svg;
+  }
+  function svgEl(tag, attrs) {
+    var n = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    return n;
+  }
+
   // ---------- routing ----------
   var tab = "today";
   var lastResult = null;
   var app = document.getElementById("app");
   var tabs = document.getElementById("tabs");
+  var TAB_ICONS = { today: "pulse", recovery: "sprout", visits: "calendar", feeding: "drop", mood: "smile", summary: "clip" };
+  Array.prototype.forEach.call(tabs.querySelectorAll("button"), function (b) {
+    var label = b.textContent;
+    b.textContent = "";
+    b.appendChild(icon(TAB_ICONS[b.getAttribute("data-tab")]));
+    b.appendChild(el("span", { text: label }));
+  });
   tabs.addEventListener("click", function (e) {
     var b = e.target.closest("button[data-tab]");
     if (!b) return;
@@ -117,13 +155,50 @@
     p.appendChild(bar);
   }
 
-  // ---------- setup ----------
+  // ---------- landing and setup ----------
   function viewSetup() {
     var wrap = el("div");
-    wrap.appendChild(card("Welcome",
-      el("p", { text: "Fourth Trimester helps you through the 12 weeks after birth: what's normal, which signs mean getting care, when your checkups are due, and how you're feeling." }),
-      el("p", { text: "Every health rule in it comes from CDC, the American Heart Association, ACOG, WHO or MedlinePlus, and shows its source. Nothing you enter leaves this device." })
-    ));
+    var demoBtn = el("button", { class: "primary", type: "button", onclick: loadSample, text: "See a sample mom on day 9" });
+    var startBtn = el("a", { class: "secondary", href: "#setup", text: "Set up for my baby" });
+    wrap.appendChild(el("section", { class: "hero" },
+      el("div", { class: "hero-text" },
+        el("span", { class: "eyebrow", text: "For the 12 weeks after birth" }),
+        el("h2", null, "Know when recovery after birth ", el("em", { text: "needs care" }), "."),
+        el("p", { class: "big", text: "Fourth Trimester checks CDC's warning signs and your blood pressure every day, then tells you in plain words whether to call 911, get care right away, or tell your doctor. It also keeps your checkups, recovery milestones, feeding help and mood in one place." }),
+        el("div", { class: "cta" }, demoBtn, startBtn)),
+      el("div", { class: "stats" },
+        el("div", { class: "stat" }, el("div", { class: "num", text: "53%" }),
+          el("div", { class: "lbl", text: "of US pregnancy-related deaths happen between one week and one year after birth" }),
+          el("div", { class: "cite", text: "CDC, 1,018 deaths, 2017 to 2019" })),
+        el("div", { class: "stat alt" }, el("div", { class: "num", text: "84%" }),
+          el("div", { class: "lbl", text: "of pregnancy-related deaths were judged preventable" }),
+          el("div", { class: "cite", text: "CDC maternal mortality review committees" })))));
+
+    wrap.appendChild(el("h2", { class: "section-title", text: "Everything a new mom needs to watch, in one place" }));
+    wrap.appendChild(el("p", { class: "section-sub", text: "Every rule comes from CDC, the American Heart Association, ACOG, WHO or MedlinePlus, and the app shows the source next to the advice." }));
+    var feats = [
+      ["alert", "Daily warning-sign check", "CDC's urgent maternal warning signs, sorted by how fast to act."],
+      ["pulse", "Blood pressure log", "Flags readings at the American Heart Association's 140/90 and 160/110 lines."],
+      ["sprout", "Recovery week by week", "What's normal from day 0 to week 12, and what isn't."],
+      ["calendar", "Checkups and reminders", "WHO and ACOG visit dates from the birth date, sent to your phone calendar."],
+      ["drop", "Feeding help", "CDC, WIC and lactation support, plus tips if you formula-feed."],
+      ["smile", "Mood and support", "A weekly 2-question depression screen and hotlines one tap away."]
+    ];
+    wrap.appendChild(el("div", { class: "features" }, feats.map(function (f) {
+      return el("div", { class: "feature" }, el("span", { class: "badge" }, icon(f[0])),
+        el("div", null, el("strong", { text: f[1] }), el("p", { text: f[2] })));
+    })));
+
+    wrap.appendChild(el("h2", { class: "section-title", text: "Clear answers, never a diagnosis" }));
+    wrap.appendChild(el("div", { class: "levels" },
+      el("div", { class: "level-row l-em" }, el("b", { text: "Call 911 now" }), el("span", { text: "Chest pain, trouble breathing, a seizure, thoughts of self-harm, or very high blood pressure with symptoms." })),
+      el("div", { class: "level-row l-ur" }, el("b", { text: "Get care right away" }), el("span", { text: "Every other CDC warning sign, like heavy bleeding, fever or a headache that won't go away." })),
+      el("div", { class: "level-row l-pr" }, el("b", { text: "Tell your provider" }), el("span", { text: "Blood pressure of 140/90 or higher, a sore red breast, or a mood screen of 3 or more." }))));
+    wrap.appendChild(el("div", { class: "trust" },
+      el("div", null, icon("lock"), "No account and no server. Nothing you log leaves your phone."),
+      el("div", null, icon("book"), "Every rule cites its public-health source."),
+      el("div", null, icon("shield"), "18 tests check every warning rule.")));
+
     var f = el("form", { class: "form" });
     var birth = el("input", { type: "date", id: "birth", required: true, max: localToday() });
     var type = el("select", { id: "btype" },
@@ -153,12 +228,85 @@
       if (d === null || d < 0) { err.textContent = "Enter a birth date that isn't in the future."; return; }
       state.profile = { birthDate: birth.value, birthType: type.value, feeding: feed.value, phone: phone.value.trim() };
       delete state.demoToday;
-      save(); tab = "today"; render();
+      save(); tab = "today"; render(); window.scrollTo(0, 0);
     });
-    wrap.appendChild(card("Get started", f));
-    wrap.appendChild(card("Just looking?",
-      el("p", { text: "Load a made-up example: a mother on day 9 after birth, with a week of check-ins." }),
-      el("button", { class: "secondary", onclick: loadSample, text: "Load sample data" })));
+    var setup = card("Set up for my baby", el("p", { class: "small-note", text: "Takes 20 seconds. Only the birth date is needed." }), f);
+    setup.id = "setup";
+    wrap.appendChild(setup);
+    return wrap;
+  }
+
+  // ---------- dashboard ----------
+  function nextVisit() {
+    var t = today();
+    var list = C.recommendedVisits(state.profile.birthDate).filter(function (v) { return !state.done[v.key] && R.daysBetween(t, v.end) >= 0; });
+    return list.length ? list[0] : null;
+  }
+  function viewDashboard() {
+    var d = Math.max(0, dayNum());
+    var wrap = el("div");
+    var pct = Math.min(1, d / 84);
+    var ring = svgEl("svg", { viewBox: "0 0 72 72", class: "ring", "aria-hidden": "true" });
+    ring.appendChild(svgEl("circle", { cx: 36, cy: 36, r: 30, fill: "none", "stroke-width": 7, class: "track" }));
+    var c = 2 * Math.PI * 30;
+    ring.appendChild(svgEl("circle", { cx: 36, cy: 36, r: 30, fill: "none", "stroke-width": 7, class: "val",
+      "stroke-dasharray": (c * pct).toFixed(1) + " " + c.toFixed(1), "stroke-linecap": "round", transform: "rotate(-90 36 36)" }));
+    var tx = svgEl("text", { x: 36, y: 41, "text-anchor": "middle" });
+    tx.textContent = Math.round(pct * 100) + "%";
+    ring.appendChild(tx);
+    var nv = nextVisit();
+    wrap.appendChild(el("section", { class: "hello" }, ring,
+      el("div", null, el("h2", { text: "Day " + d + " after birth" }),
+        el("p", { text: (d > 84 ? "Past week 12" : "Week " + (Math.floor(d / 7) + 1) + " of 12") + (nv ? ". Next: " + nv.title.replace(/ \(.*\)$/, "") + "." : ".") }))));
+
+    var bps = state.checkins.filter(function (x) { return x.bp; }).slice(-7);
+    var bpTile = el("div", { class: "tile" }, el("div", { class: "head" }, icon("pulse"), "Blood pressure"));
+    if (bps.length) {
+      var last = bps[bps.length - 1].bp;
+      var cat = R.bpCategory(last.sys, last.dia);
+      bpTile.appendChild(el("div", { class: "big", text: last.sys + "/" + last.dia }));
+      bpTile.appendChild(el("span", { class: "chip " + (cat === "severe" ? "c-ur" : cat === "high" ? "c-pr" : "c-ok"),
+        text: cat === "severe" ? "160/110 or higher" : cat === "high" ? "140/90 or higher" : "Below 140/90" }));
+      if (bps.length > 1) {
+        var W = 160, H = 40, lo = 100, hi = 170;
+        var sp = svgEl("svg", { viewBox: "0 0 " + W + " " + H, class: "spark", preserveAspectRatio: "none", role: "img", "aria-label": "Top blood pressure number, last " + bps.length + " readings" });
+        var y = function (v) { return (H - 4) - ((Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo)) * (H - 8); };
+        sp.appendChild(svgEl("line", { x1: 0, x2: W, y1: y(140), y2: y(140), class: "warn" }));
+        var pts = bps.map(function (b, i) { return [4 + i * ((W - 8) / (bps.length - 1)), y(b.bp.sys)]; });
+        sp.appendChild(svgEl("path", { d: pts.map(function (p, i) { return (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1); }).join(" "), class: "line" }));
+        pts.forEach(function (p) { sp.appendChild(svgEl("circle", { cx: p[0], cy: p[1], r: 2.5, class: "pt" })); });
+        bpTile.appendChild(sp);
+      }
+    } else {
+      bpTile.appendChild(el("div", { class: "big", text: "None yet" }));
+      bpTile.appendChild(el("div", { class: "sub", text: "Add a reading in today's check." }));
+    }
+
+    var visitTile = el("div", { class: "tile" }, el("div", { class: "head" }, icon("calendar"), "Next checkup"));
+    if (nv) {
+      var due = R.daysBetween(today(), nv.start) <= 0;
+      visitTile.appendChild(el("div", { class: "big", text: due ? "Due now" : R.prettyDate(nv.start).replace(/, \d{4}$/, "") }));
+      visitTile.appendChild(el("div", { class: "sub", text: nv.title }));
+    } else {
+      visitTile.appendChild(el("div", { class: "big", text: "All done" }));
+    }
+
+    var ms = C.milestonesFor(d);
+    var weekTile = el("div", { class: "tile" }, el("div", { class: "head" }, icon("sprout"), "This week"),
+      el("div", { class: "sub", text: ms.length ? ms[0].title : "Keep up your daily check." }));
+    weekTile.querySelector(".sub").style.color = "var(--ink)";
+    weekTile.querySelector(".sub").style.marginTop = "8px";
+
+    var lp = latestPhq();
+    var moodTile = el("div", { class: "tile" }, el("div", { class: "head" }, icon("smile"), "Mood screen"));
+    if (lp) {
+      moodTile.appendChild(el("div", { class: "big", text: lp.score + " of 6" }));
+      moodTile.appendChild(el("span", { class: "chip " + (lp.score >= 3 ? "c-pr" : "c-ok"), text: lp.score >= 3 ? "Talk to your provider" : "Below the cutoff of 3" }));
+    } else {
+      moodTile.appendChild(el("div", { class: "big", text: "Not yet" }));
+      moodTile.appendChild(el("div", { class: "sub", text: "Two questions on the Mood tab." }));
+    }
+    wrap.appendChild(el("div", { class: "tiles" }, bpTile, visitTile, weekTile, moodTile));
     return wrap;
   }
 
@@ -168,6 +316,7 @@
     if (state.demoToday) wrap.appendChild(el("p", { class: "note", text: "You're viewing made-up sample data. Erase it from the Summary tab to start your own." }));
 
     if (lastResult) wrap.appendChild(viewResult(lastResult));
+    wrap.appendChild(viewDashboard());
 
     var f = el("form", { class: "form" });
     f.appendChild(el("p", { class: "lead", text: "Do you have any of these right now?" }));
@@ -547,7 +696,7 @@
     state.appts.push({ id: uid(), title: "Baby's 2-week checkup", date: R.addDays(birth, 14), notes: "Pediatrician" });
     state.done["who-48h"] = true;
     state.demoToday = t;
-    save(); lastResult = null; tab = "today"; render();
+    save(); lastResult = null; tab = "today"; render(); window.scrollTo(0, 0);
   }
 
   render();

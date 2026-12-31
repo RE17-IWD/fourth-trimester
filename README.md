@@ -38,7 +38,7 @@ Open `index.html` in a browser, or serve the folder:
 npx --yes serve .
 ```
 
-"Load sample data" on the first screen fills in a made-up mother on day 9 after birth, for trying it out.
+"See a sample mom on day 9" on the first screen fills in a made-up mother on day 9 after birth, for trying it out.
 
 ## Test it
 

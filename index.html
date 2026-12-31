@@ -5,25 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Fourth Trimester: recovery after birth, weeks 0 to 12</title>
   <meta name="description" content="A private recovery tracker for the 12 weeks after birth. Warning signs from CDC, blood pressure lines from the American Heart Association, visits from ACOG and WHO.">
+  <meta name="theme-color" content="#5b2a6e">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="top">
-    <div class="brand">
-      <span class="logo" aria-hidden="true">4</span>
-      <div>
-        <h1>Fourth Trimester</h1>
-        <p class="tag">Recovery after birth, weeks 0 to 12</p>
+    <div class="top-inner">
+      <div class="brand">
+        <span class="logo" aria-hidden="true">4</span>
+        <div>
+          <h1>Fourth Trimester</h1>
+          <p class="tag">Recovery after birth, weeks 0 to 12</p>
+        </div>
       </div>
+      <div id="progress" class="progress" hidden></div>
     </div>
-    <div id="progress" class="progress" hidden></div>
   </header>
-
-  <div id="crisis-bar" class="crisis-bar">
-    Thoughts of harming yourself or your baby? Call or text <a href="tel:988">988</a>, or call or text the National Maternal Mental Health Hotline at <a href="tel:18338526262">1-833-TLC-MAMA</a> (free, 24/7, English and Spanish).
-  </div>
-
-  <main id="app" tabindex="-1"></main>
 
   <nav class="tabs" id="tabs" aria-label="Sections" hidden>
     <button data-tab="today">Today</button>
@@ -33,6 +30,15 @@
     <button data-tab="mood">Mood</button>
     <button data-tab="summary">Summary</button>
   </nav>
+
+  <div id="crisis-bar" class="crisis-bar">
+    <div>
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>
+      <span>Thoughts of harming yourself or your baby? Call or text <a href="tel:988">988</a>, or the National Maternal Mental Health Hotline at <a href="tel:18338526262">1-833-TLC-MAMA</a> (free, 24/7).</span>
+    </div>
+  </div>
+
+  <main id="app" tabindex="-1"></main>
 
   <footer class="foot">
     Fourth Trimester doesn't diagnose and doesn't replace your doctor or midwife. If you think you're in danger, call 911.

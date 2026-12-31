@@ -17,7 +17,7 @@ const tab = (t) => $(`button[data-tab=${t}]`).click();
 
 ok($("#birth"), "setup screen shows first");
 // sample data
-[...d.querySelectorAll("button")].find((b) => b.textContent === "Load sample data").click();
+[...d.querySelectorAll("button")].find((b) => b.textContent === "See a sample mom on day 9").click();
 ok(/Day 9 · week 2 of 12/.test($("#progress").textContent), "progress shows day 9: " + $("#progress").textContent.trim());
 ok($$(".checks input").length === 18, "18 warning signs listed");
 // demo moment: headache + 162/104

@@ -49,6 +49,6 @@ HTML, CSS, JavaScript, Node.js test runner, jsdom. Research, planning and code w
 
 ## Links
 
-- Demo: (add the live link)
-- Code: (add the public GitHub link)
+- Demo: https://fourth-trimester-nine.vercel.app
+- Code: https://github.com/RE17-IWD/fourth-trimester
 - Video: (add the YouTube link)

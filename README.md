@@ -26,6 +26,10 @@ Every rule and its source is listed in [SOURCES.md](SOURCES.md).
 - It uses no AI for health advice. A small rules engine (`js/rules.js`) makes every decision, and each rule has a unit test.
 - It sends nothing anywhere. There is no account, no server and no analytics. Data lives in the browser's local storage on the device, and one button erases it.
 
+## Try it
+
+Live demo: https://fourth-trimester-nine.vercel.app
+
 ## Run it
 
 Open `index.html` in a browser, or serve the folder:

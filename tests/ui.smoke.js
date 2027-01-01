@@ -22,6 +22,17 @@ ok(!$("#landing").hidden && d.body.classList.contains("landing-mode"), "landing 
 ok($("#landing").hidden, "landing page hides in the app");
 ok(/Day 9 · week 2 of 12/.test($("#progress").textContent), "progress shows day 9: " + $("#progress").textContent.trim());
 ok($$(".checks input").length === 18, "18 warning signs listed");
+// the logo goes back to the home page, and the way back to the app works
+$("#home-link").click();
+ok(!$("#landing").hidden && d.body.classList.contains("landing-mode") && $("#tabs").hidden, "logo returns to the home page");
+[...d.querySelectorAll("button")].find((b) => b.textContent === "Back to the sample").click();
+ok($("#landing").hidden && $$(".checks input").length === 18, "back to the sample from home");
+$("#home-link").click();
+w.dispatchEvent(new w.PopStateEvent("popstate", { state: { ft: "app" } }));
+ok($("#landing").hidden && !$("#tabs").hidden, "browser back button returns to the app");
+w.dispatchEvent(new w.PopStateEvent("popstate", { state: { ft: "home" } }));
+ok(!$("#landing").hidden, "browser back button returns to home");
+w.dispatchEvent(new w.PopStateEvent("popstate", { state: { ft: "app" } }));
 // demo moment: headache + 162/104
 $("#s-headache").checked = true; $("#sys").value = "162"; $("#dia").value = "104"; $("#m2").checked = true;
 submit($$("form")[0]);

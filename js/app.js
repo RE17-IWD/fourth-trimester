@@ -116,6 +116,7 @@
     var b = e.target.closest("button[data-tab]");
     if (!b) return;
     tab = b.getAttribute("data-tab");
+    atHome = false;
     render();
     window.scrollTo(0, 0);
   });
@@ -124,20 +125,38 @@
   });
 
   var landing = document.getElementById("landing");
+  // atHome: show the landing page even when data is saved (the logo takes you there).
+  var atHome = false;
+  var hist = window.history && typeof window.history.pushState === "function" ? window.history : null;
+  function showingLanding() { return !!landing && !landing.hidden; }
+  function markApp() { if (hist && showingLanding()) hist.pushState({ ft: "app" }, ""); }
+  function openApp() { markApp(); atHome = false; lastResult = null; tab = "today"; render(); window.scrollTo(0, 0); }
   document.addEventListener("click", function (e) {
     var t = e.target.closest ? e.target.closest("[data-action=sample]") : null;
-    if (t) { e.preventDefault(); loadSample(); }
+    if (!t) return;
+    e.preventDefault();
+    if (state.profile && !state.demoToday && !confirm("This replaces your own entries with the made-up sample. Continue?")) return;
+    loadSample();
   });
   var home = document.getElementById("home-link");
   if (home) home.addEventListener("click", function (e) {
-    e.preventDefault(); tab = "today"; render(); window.scrollTo(0, 0);
+    e.preventDefault();
+    if (!showingLanding() && hist) hist.pushState({ ft: "home" }, "", window.location.pathname + window.location.search);
+    atHome = true; tab = "today"; render(); window.scrollTo(0, 0);
+  });
+  // The browser's back and forward buttons move between the home page and the app.
+  window.addEventListener("popstate", function (e) {
+    var st = e.state && e.state.ft;
+    if (st === "app" && state.profile) { atHome = false; tab = "today"; render(); window.scrollTo(0, 0); }
+    else if (st === "home" || (!st && state.profile && !showingLanding())) { atHome = true; render(); }
   });
 
   function render() {
     app.textContent = "";
     var has = !!state.profile;
-    tabs.hidden = !has;
-    var isLanding = !has && tab !== "about";
+    if (tab === "about") atHome = false;
+    var isLanding = tab !== "about" && (!has || atHome);
+    tabs.hidden = !has || isLanding;
     document.body.classList.toggle("landing-mode", isLanding);
     document.body.classList.toggle("app-mode", !isLanding);
     if (landing) landing.hidden = !isLanding;
@@ -145,8 +164,10 @@
       b.setAttribute("aria-current", b.getAttribute("data-tab") === tab ? "page" : "false");
     });
     renderProgress();
+    if (isLanding) document.getElementById("progress").hidden = true;
     if (tab === "about") { app.appendChild(viewAbout()); return; }
     if (!has) { app.appendChild(viewSetup()); return; }
+    if (isLanding) { app.appendChild(viewWelcomeBack()); return; }
     var views = { today: viewToday, recovery: viewRecovery, visits: viewVisits, feeding: viewFeeding, mood: viewMood, summary: viewSummary };
     app.appendChild((views[tab] || viewToday)());
   }
@@ -170,6 +191,14 @@
   }
 
   // ---------- landing and setup ----------
+  function viewWelcomeBack() {
+    var wrap = el("div", { class: "setup-wrap" });
+    var c = card(state.demoToday ? "The sample is still open" : "Welcome back",
+      el("p", { text: state.demoToday ? "Pick up the day-9 sample where you left it." : "Your entries are saved on this device." }));
+    c.appendChild(el("button", { class: "primary", type: "button", onclick: openApp, text: state.demoToday ? "Back to the sample" : "Back to my dashboard" }));
+    wrap.appendChild(c);
+    return wrap;
+  }
   function viewSetup() {
     var wrap = el("div", { class: "setup-wrap" });
     var f = el("form", { class: "form" });
@@ -201,7 +230,7 @@
       if (d === null || d < 0) { err.textContent = "Enter a birth date that isn't in the future."; return; }
       state.profile = { birthDate: birth.value, birthType: type.value, feeding: feed.value, phone: phone.value.trim() };
       delete state.demoToday;
-      save(); tab = "today"; render(); window.scrollTo(0, 0);
+      save(); markApp(); atHome = false; tab = "today"; render(); window.scrollTo(0, 0);
     });
     var setup = card("Set up for my baby", el("p", { class: "small-note", text: "Takes 20 seconds. Only the birth date is needed, and it never leaves this device." }), f);
     setup.id = "setup";
@@ -669,8 +698,9 @@
     state.appts.push({ id: uid(), title: "Baby's 2-week checkup", date: R.addDays(birth, 14), notes: "Pediatrician" });
     state.done["who-48h"] = true;
     state.demoToday = t;
-    save(); lastResult = null; tab = "today"; render(); window.scrollTo(0, 0);
+    save(); markApp(); atHome = false; lastResult = null; tab = "today"; render(); window.scrollTo(0, 0);
   }
 
+  if (hist && state.profile) hist.replaceState({ ft: "app" }, "");
   render();
 })();

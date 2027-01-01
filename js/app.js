@@ -6,7 +6,7 @@
 
   // ---------- storage ----------
   function blank() {
-    return { profile: null, checkins: [], phq: [], appts: [], questions: [], done: {} };
+    return { profile: null, checkins: [], epds: [], phq: [], appts: [], questions: [], done: {} };
   }
   function load() {
     try {
@@ -65,8 +65,8 @@
     for (var i = 1; i < arguments.length; i++) if (arguments[i]) c.appendChild(arguments[i]);
     return c;
   }
-  function latestPhq() {
-    return state.phq.length ? state.phq[state.phq.length - 1] : null;
+  function latestEpds() {
+    return state.epds.length ? state.epds[state.epds.length - 1] : null;
   }
 
   // Simple line icons drawn for this app.
@@ -270,8 +270,8 @@
       var last = bps[bps.length - 1].bp;
       var cat = R.bpCategory(last.sys, last.dia);
       bpTile.appendChild(el("div", { class: "big", text: last.sys + "/" + last.dia }));
-      bpTile.appendChild(el("span", { class: "chip " + (cat === "severe" || cat === "low" ? "c-ur" : cat === "high" ? "c-pr" : "c-ok"),
-        text: cat === "severe" ? "160/110 or higher" : cat === "low" ? "Low: top below 90" : cat === "high" ? "140/90 or higher" : "Below 140/90" }));
+      bpTile.appendChild(el("span", { class: "chip " + (cat === "severe" || cat === "low" || cat === "high" ? "c-ur" : "c-ok"),
+        text: cat === "severe" ? "160/110 or higher" : cat === "low" ? "Low: top below 90" : cat === "high" ? "140/90 or higher: call today" : "Below 140/90" }));
       if (bps.length > 1) {
         var W = 160, H = 40, lo = 100, hi = 170;
         var sp = svgEl("svg", { viewBox: "0 0 " + W + " " + H, class: "spark", preserveAspectRatio: "none", role: "img", "aria-label": "Top blood pressure number, last " + bps.length + " readings" });
@@ -302,14 +302,15 @@
     weekTile.querySelector(".sub").style.color = "var(--ink)";
     weekTile.querySelector(".sub").style.marginTop = "8px";
 
-    var lp = latestPhq();
-    var moodTile = el("div", { class: "tile" }, el("div", { class: "head" }, icon("smile"), "Mood screen"));
+    var lp = latestEpds();
+    var moodTile = el("div", { class: "tile" }, el("div", { class: "head" }, icon("smile"), "Mood screen (EPDS)"));
     if (lp) {
-      moodTile.appendChild(el("div", { class: "big", text: lp.score + " of 6" }));
-      moodTile.appendChild(el("span", { class: "chip " + (lp.score >= 3 ? "c-pr" : "c-ok"), text: lp.score >= 3 ? "Talk to your provider" : "Below the cutoff of 3" }));
+      var flag = lp.score >= R.EPDS_CUTOFF || lp.selfHarm > 0;
+      moodTile.appendChild(el("div", { class: "big", text: lp.score + " of 30" }));
+      moodTile.appendChild(el("span", { class: "chip " + (flag ? "c-pr" : "c-ok"), text: flag ? "Talk to your provider" : "Below the cutoff of 10" }));
     } else {
       moodTile.appendChild(el("div", { class: "big", text: "Not yet" }));
-      moodTile.appendChild(el("div", { class: "sub", text: "Two questions on the Mood tab." }));
+      moodTile.appendChild(el("div", { class: "sub", text: "Ten questions on the Mood tab." }));
     }
     wrap.appendChild(el("div", { class: "tiles" }, bpTile, visitTile, weekTile, moodTile));
     return wrap;
@@ -373,9 +374,9 @@
         return;
       }
       var entry = { id: uid(), date: today(), signs: signs, bp: bp, mood: mood };
-      var lp = latestPhq();
-      var phq = lp && R.daysBetween(lp.date, today()) <= 14 ? lp.score : null;
-      var result = R.triage(entry, phq);
+      var lp = latestEpds();
+      var epds = lp && R.daysBetween(lp.date, today()) <= 7 ? lp : null;
+      var result = R.triage(entry, epds);
       if (bpErr) result.bpError = "Your blood pressure wasn't saved: " + bpErr;
       entry.level = result.level;
       state.checkins.push(entry);
@@ -395,7 +396,7 @@
     box.appendChild(el("h2", { text: result.info.title }));
     box.appendChild(el("p", { class: "action", text: result.info.action }));
     if (result.bpError) box.appendChild(el("p", { class: "err", role: "alert", text: result.bpError }));
-    if (result.lowMood) box.appendChild(el("button", { class: "secondary small", type: "button", text: "Take the 2-question mood check",
+    if (result.lowMood) box.appendChild(el("button", { class: "secondary small", type: "button", text: "Take the mood check",
       onclick: function () { tab = "mood"; render(); window.scrollTo(0, 0); } }));
     if (result.level === "emergency") box.appendChild(el("a", { class: "big-call", href: "tel:911", text: "Call 911" }));
     if ((result.level === "urgent" || result.level === "provider") && state.profile && state.profile.phone) {
@@ -555,33 +556,35 @@
   // ---------- mood ----------
   function viewMood() {
     var wrap = el("div");
-    var lp = latestPhq();
+    var lp = latestEpds();
     var due = !lp || R.daysBetween(lp.date, today()) >= 7;
     var f = el("form", { class: "form" });
-    f.appendChild(el("p", { class: "lead", text: "Over the last 2 weeks, how often have you been bothered by:" }));
-    R.PHQ2_ITEMS.forEach(function (q, qi) {
-      var fs = el("fieldset", { class: "phq" }, el("legend", { text: q }));
-      R.PHQ2_CHOICES.forEach(function (ch, ci) {
+    f.appendChild(el("p", { class: "lead", text: "As you have recently had a baby, we would like to know how you are feeling. Choose the answer that comes closest to how you have felt in the past 7 days, not just how you feel today." }));
+    R.EPDS_ITEMS.forEach(function (item, qi) {
+      var fs = el("fieldset", { class: "phq" }, el("legend", { text: (qi + 1) + ". " + item.q }));
+      item.a.forEach(function (ch, ci) {
         var id = "q" + qi + "c" + ci;
         fs.appendChild(el("label", { for: id, class: "check" }, el("input", { type: "radio", name: "q" + qi, id: id, value: String(ci), required: true }), el("span", { text: ch })));
       });
       f.appendChild(fs);
     });
     f.appendChild(el("button", { type: "submit", class: "primary", text: "Save" }));
-    f.appendChild(srcLink("phq2"));
+    f.appendChild(el("p", { class: "small-note", text: R.EPDS_CREDIT + " " }, srcLink("epds")));
     f.addEventListener("submit", function (e) {
       e.preventDefault();
-      var a = f.querySelector("input[name=q0]:checked"), b = f.querySelector("input[name=q1]:checked");
-      var score = R.phq2Score(a && a.value, b && b.value);
-      if (score === null) return;
-      state.phq.push({ date: today(), score: score });
+      var answers = R.EPDS_ITEMS.map(function (_, qi) { var c = f.querySelector("input[name=q" + qi + "]:checked"); return c ? c.value : null; });
+      var res = R.epdsScore(answers);
+      if (res === null) return;
+      var rec = { date: today(), score: res.score, selfHarm: res.selfHarm };
+      state.epds.push(rec);
       save();
-      setLast(score >= 3 ? R.triage({ signs: [] }, score) : null);
-      tab = score >= 3 ? "today" : "mood";
+      var flag = res.score >= R.EPDS_CUTOFF || res.selfHarm > 0;
+      setLast(flag ? R.triage({ signs: [] }, rec) : null);
+      tab = flag ? "today" : "mood";
       render();
     });
     wrap.appendChild(card(due ? "Weekly mood check (due)" : "Weekly mood check", f));
-    if (lp) wrap.appendChild(el("p", { class: "small-note", text: "Last check: " + R.prettyDate(lp.date) + ", score " + lp.score + " of 6. A score of 3 or more is a reason to talk to your doctor or midwife." }));
+    if (lp) wrap.appendChild(el("p", { class: "small-note", text: "Last check: " + R.prettyDate(lp.date) + ", score " + lp.score + " of 30. A score of 10 or more is a reason to talk to your doctor or midwife." }));
 
     wrap.appendChild(card("Your mood over time", moodChart()));
     wrap.appendChild(card("Support, any time",
@@ -681,8 +684,12 @@
     s.appendChild(el("h3", { text: "Daily mood (1 very low to 5 very good)" }));
     s.appendChild(moods.length ? el("p", { text: moods.map(function (c) { return R.prettyDate(c.date) + ": " + c.mood + " (" + MOOD_WORDS[c.mood] + ")"; }).join(" \u00b7 ") }) : el("p", { text: "None logged." }));
 
-    s.appendChild(el("h3", { text: "Mood checks (PHQ-2, 0 to 6)" }));
-    s.appendChild(state.phq.length ? el("p", { text: state.phq.map(function (x) { return R.prettyDate(x.date) + ": " + x.score; }).join(" \u00b7 ") }) : el("p", { text: "None yet." }));
+    s.appendChild(el("h3", { text: "Mood checks (EPDS, 0 to 30; 10 or more is a reason to talk)" }));
+    s.appendChild(state.epds.length ? el("p", { text: state.epds.map(function (x) { return R.prettyDate(x.date) + ": " + x.score + (x.selfHarm > 0 ? " (thoughts of self-harm came up)" : ""); }).join(" \u00b7 ") }) : el("p", { text: "None yet." }));
+    if (state.phq.length) {
+      s.appendChild(el("h3", { text: "Earlier mood checks (PHQ-2, 0 to 6)" }));
+      s.appendChild(el("p", { text: state.phq.map(function (x) { return R.prettyDate(x.date) + ": " + x.score; }).join(" \u00b7 ") }));
+    }
 
     s.appendChild(el("h3", { text: "My questions for the visit" }));
     var qs = el("ul");
@@ -799,9 +806,9 @@
     var bps = [[3, 128, 82, 4], [4, 131, 84, 3], [5, 134, 86, 3], [6, 138, 88, 2], [7, 141, 90, 3], [8, 146, 94, 2]];
     bps.forEach(function (b) {
       state.checkins.push({ id: uid(), date: R.addDays(birth, b[0]), signs: [], bp: { sys: b[1], dia: b[2] }, mood: b[3],
-        level: R.bpCategory(b[1], b[2]) === "high" ? "provider" : "ok" });
+        level: R.bpCategory(b[1], b[2]) === "high" ? "urgent" : "ok" });
     });
-    state.phq.push({ date: R.addDays(birth, 7), score: 2 });
+    state.epds.push({ date: R.addDays(birth, 7), score: 6, selfHarm: 0 });
     state.questions.push("Should I keep checking my blood pressure at home, and for how long?");
     state.appts.push({ id: uid(), title: "Baby's 2-week checkup", date: R.addDays(birth, 14), notes: "Pediatrician" });
     state.done["who-48h"] = true;

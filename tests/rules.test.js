@@ -49,7 +49,7 @@ test("every CDC warning sign after birth is in the app, sign by sign, at care-ri
 test("only signs that CDC lists cite CDC", () => {
   const mapped = new Set(CDC_AFTER_BIRTH.map((x) => x[1]));
   for (const s of R.SIGNS) assert.equal(s.sources.includes("cdc_hearher"), mapped.has(s.id), s.id);
-  assert.equal(R.SIGNS.length, 19);
+  assert.equal(R.SIGNS.length, 20);
 });
 
 test("the phone sentence is in her own words for every sign", () => {
@@ -144,20 +144,35 @@ test("severe pressure with an AHA symptom means 911", () => {
   assert.equal(R.triage({ signs: ["tired"], bp: { sys: 162, dia: 104 } }).level, "urgent");
 });
 
-test("high but not severe pressure means tell your provider", () => {
-  assert.equal(R.triage({ signs: [], bp: { sys: 144, dia: 92 } }).level, "provider");
+test("after birth, 140/90 or higher means care right away (ACOG)", () => {
+  assert.equal(R.triage({ signs: [], bp: { sys: 144, dia: 92 } }).level, "urgent");
+  assert.equal(R.triage({ signs: [], bp: { sys: 139, dia: 89 } }).level, "ok");
 });
 
-test("PHQ-2 scoring and the cutoff of 3", () => {
-  assert.equal(R.phq2Score(1, 1), 2);
-  assert.equal(R.phq2Score(3, 3), 6);
-  assert.equal(R.phq2Score(4, 0), null);
-  assert.equal(R.triage({ signs: [] }, 2).level, "ok");
-  assert.equal(R.triage({ signs: [] }, 3).level, "provider");
+test("upper belly or shoulder pain is a preeclampsia sign, and 911 with a severe reading", () => {
+  assert.equal(R.triage({ signs: ["upperbelly"] }).level, "urgent");
+  assert.equal(R.triage({ signs: ["upperbelly"], bp: { sys: 165, dia: 100 } }).level, "emergency");
+});
+
+test("EPDS scoring, reverse items, the cutoff of 10 and item 10", () => {
+  // First answer everywhere: items 1, 2, 4 score 0; reverse items score 3 (7 items = 21).
+  assert.deepEqual(R.epdsScore([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), { score: 21, selfHarm: 3 });
+  // Last answer everywhere: items 1, 2, 4 score 3 (9); reverse items score 0.
+  assert.deepEqual(R.epdsScore([3, 3, 3, 3, 3, 3, 3, 3, 3, 3]), { score: 9, selfHarm: 0 });
+  // Best possible answers: 0.
+  assert.deepEqual(R.epdsScore([0, 0, 3, 0, 3, 3, 3, 3, 3, 3]), { score: 0, selfHarm: 0 });
+  assert.equal(R.epdsScore([0, 0, 3, 0, 3, 3, 3, 3, 3]), null);
+  assert.equal(R.epdsScore([0, 0, 3, 0, 3, 3, 3, 3, 3, 4]), null);
+  assert.equal(R.EPDS_ITEMS.length, 10);
+  assert.equal(R.triage({ signs: [] }, { score: 9, selfHarm: 0 }).level, "ok");
+  assert.equal(R.triage({ signs: [] }, { score: 10, selfHarm: 0 }).level, "provider");
+  const harm = R.triage({ signs: [] }, { score: 4, selfHarm: 1 });
+  assert.equal(harm.level, "urgent");
+  assert.equal(harm.crisis, true);
 });
 
 test("the most urgent reason comes first", () => {
-  const r = R.triage({ signs: ["breast", "fever", "harm"], bp: { sys: 145, dia: 85 } }, 4);
+  const r = R.triage({ signs: ["breast", "fever", "harm"], bp: { sys: 135, dia: 85 } }, { score: 12, selfHarm: 0 });
   assert.equal(r.level, "emergency");
   assert.equal(r.reasons[0].level, "emergency");
   assert.equal(r.reasons[r.reasons.length - 1].level, "provider");

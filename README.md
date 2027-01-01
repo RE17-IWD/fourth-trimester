@@ -14,7 +14,7 @@ HackTheCure 2026–27 entry, Maternal, Child & Reproductive Health track.
 | Recovery milestones | A week-by-week timeline for weeks 0 to 12 | MedlinePlus, ACOG, WHO |
 | Appointment reminders | The WHO and ACOG checkup schedule built from the birth date, your own appointments, and a calendar file your phone can remind you from | WHO 2022, ACOG Committee Opinion 736 |
 | Breastfeeding resources | CDC, WIC and Office on Women's Health help, plus tips for parents who formula-feed | CDC, USDA WIC, womenshealth.gov, MedlinePlus |
-| Emotional well-being | A daily mood check and a weekly PHQ-2 screen, charted over time. Thoughts of self-harm always show 988 and the National Maternal Mental Health Hotline | PHQ-2, HRSA |
+| Emotional well-being | A daily mood check and the weekly Edinburgh Postnatal Depression Scale (EPDS), charted over time. Thoughts of self-harm always show 988 and the National Maternal Mental Health Hotline | EPDS, HRSA |
 
 Plus a printable **visit summary** (blood pressures, reported signs, mood scores and your questions) for the postpartum visit.
 
@@ -47,12 +47,12 @@ npm install
 npm test
 ```
 
-`tests/rules.test.js` checks every warning-sign rule, the blood-pressure lines at their edges, the PHQ-2 cutoff, the visit dates and the calendar file. `tests/ui.smoke.js` clicks through every screen in a headless DOM and checks that user text is escaped.
+`tests/rules.test.js` checks every warning-sign rule, the blood-pressure lines at their edges, the EPDS scoring and cutoff, the visit dates and the calendar file. `tests/ui.smoke.js` clicks through every screen in a headless DOM and checks that user text is escaped.
 
 ## Files
 
 - `index.html`, `style.css`: the page
-- `js/rules.js`: warning signs, blood-pressure categories, PHQ-2, triage and the call script
+- `js/rules.js`: warning signs, blood-pressure categories, EPDS, triage and the call script
 - `js/content.js`: milestones, visit schedule, feeding resources, calendar export
 - `js/sources.js`: every source the app cites
 - `js/app.js`: the screens and local storage

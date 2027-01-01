@@ -38,9 +38,9 @@
       name: "WHO postnatal care recommendations (2022)",
       url: "https://www.who.int/news/item/30-03-2022-who-urges-quality-care-for-women-and-newborns-in-critical-first-weeks-after-childbirth"
     },
-    phq2: {
-      name: "PHQ-2 depression screen (University of Washington)",
-      url: "https://www.hiv.uw.edu/page/mental-health-screening/phq-2"
+    epds: {
+      name: "Edinburgh Postnatal Depression Scale (Cox, Holden and Sagovsky, 1987), New Jersey Department of Health copy",
+      url: "https://nj.gov/health/fhs/maternalchild/documents/PPD-Edinburgh-Scale.pdf"
     },
     hrsa_hotline: {
       name: "HRSA: National Maternal Mental Health Hotline",

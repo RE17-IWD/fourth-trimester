@@ -1,7 +1,7 @@
 # What's real, what's simulated, what's next
 
 **Real**
-- The rules engine, the blood-pressure categories, the PHQ-2 scoring, the visit schedule and the calendar export all run in the browser and are unit tested.
+- The rules engine, the blood-pressure categories, the EPDS scoring, the visit schedule and the calendar export all run in the browser and are unit tested.
 - Every warning sign, threshold and milestone comes from the sources in SOURCES.md.
 - Data is stored only in the browser's local storage, with a backup file she can download and restore.
 - The daily check and its calendar reminder run until the baby's first birthday.

@@ -21,12 +21,12 @@ ok(!$("#landing").hidden && d.body.classList.contains("landing-mode"), "landing 
 [...d.querySelectorAll("button")].find((b) => b.textContent === "See a sample mom on day 9").click();
 ok($("#landing").hidden, "landing page hides in the app");
 ok(/Day 9 · week 2 of 12/.test($("#progress").textContent), "progress shows day 9: " + $("#progress").textContent.trim());
-ok($$(".checks input").length === 19, "19 warning signs listed");
+ok($$(".checks input").length === 20, "20 warning signs listed");
 // the logo goes back to the home page, and the way back to the app works
 $("#home-link").click();
 ok(!$("#landing").hidden && d.body.classList.contains("landing-mode") && $("#tabs").hidden, "logo returns to the home page");
 [...d.querySelectorAll("button")].find((b) => b.textContent === "Back to the sample").click();
-ok($("#landing").hidden && $$(".checks input").length === 19, "back to the sample from home");
+ok($("#landing").hidden && $$(".checks input").length === 20, "back to the sample from home");
 $("#home-link").click();
 w.dispatchEvent(new w.PopStateEvent("popstate", { state: { ft: "app" } }));
 ok($("#landing").hidden && !$("#tabs").hidden, "browser back button returns to the app");
@@ -69,8 +69,14 @@ ok(/6-week visit/.test(d.body.textContent), "custom appointment added");
 [...d.querySelectorAll("button")].find((b) => b.textContent === "Add to my calendar").click();
 tab("feeding"); ok($$(".ms").length === 6, "feeding cards");
 tab("mood"); ok($("svg.chart"), "mood chart drawn");
-$("#q0c2").checked = true; $("#q1c1").checked = true; submit($("#q0c2").form);
-ok($(".result.level-provider"), "PHQ-2 score 3 -> tell provider");
+// EPDS: answers scoring 10, with "Never" on item 10
+[2, 1, 1, 1, 2, 2, 3, 1, 3, 3].forEach((c, i) => { $("#q" + i + "c" + c).checked = true; });
+submit($("#q0c0").form);
+ok($(".result.level-provider") && /EPDS score 10 of 30/.test($(".result").textContent), "EPDS score 10 -> tell provider");
+tab("mood");
+[3, 3, 3, 3, 3, 3, 3, 3, 3, 2].forEach((c, i) => { $("#q" + i + "c" + c).checked = true; });
+submit($("#q0c0").form);
+ok($(".result.level-urgent") && $(".crisis"), "EPDS item 10 'hardly ever' -> care right away and hotlines");
 tab("summary"); ok($("table") && /146\/94/.test($("table").textContent), "summary BP table");
 ok(/Thoughts about harming/.test(d.body.textContent), "summary lists reported signs");
 // XSS check: question text rendered as text
@@ -87,7 +93,7 @@ tab("recovery"); ok(/After a C-section/.test(d.body.textContent), "C-section not
 tab("summary");
 // persistence
 const saved = JSON.parse(w.localStorage.getItem("fourth-trimester.v1"));
-ok(saved.checkins.length >= 8 && saved.phq.length === 2, "data saved locally");
+ok(saved.checkins.length >= 8 && saved.epds.length === 3, "data saved locally");
 [...d.querySelectorAll("button")].find((b) => b.textContent === "Erase all my data").click();
 ok($("#birth") && !w.localStorage.getItem("fourth-trimester.v1"), "erase returns to setup");
 // real setup

@@ -28,7 +28,7 @@
     },
     mood: {
       title: "Your mood is worth a closer look",
-      action: "None of the physical warning signs came up, but you said you feel low. Take the 2-question mood check on the Mood tab. If you feel this way most days, tell your doctor or midwife. You can call or text 1-833-TLC-MAMA any time, day or night.",
+      action: "None of the physical warning signs came up, but you said you feel low. Take the 10-question mood check (EPDS) on the Mood tab. If you feel this way most days, tell your doctor or midwife. You can call or text 1-833-TLC-MAMA any time, day or night.",
       source: "hrsa_hotline"
     }
   };
@@ -50,6 +50,7 @@
     { id: "swelling", label: "Extreme swelling of your hands or face", say: "extreme swelling of my hands or face", level: "urgent", sources: ["cdc_hearher"], bpSymptom: true },
     { id: "nausea", label: "Severe nausea and throwing up", say: "severe nausea and throwing up", level: "urgent", sources: ["cdc_hearher"] },
     { id: "belly", label: "Severe belly pain that doesn't go away", say: "severe belly pain that won't go away", level: "urgent", sources: ["cdc_hearher"], bpSymptom: true },
+    { id: "upperbelly", label: "Pain in your upper belly, often on the right side, or in your shoulder", say: "pain in my upper belly or shoulder", level: "urgent", sources: ["acog_after"], bpSymptom: true },
     { id: "bleeding", label: "Heavy vaginal bleeding: soaking a pad in an hour, clots bigger than an egg, or passing tissue", say: "heavy vaginal bleeding, soaking a pad in an hour or passing big clots or tissue", level: "urgent", sources: ["cdc_hearher", "awhonn"] },
     { id: "smell", label: "Vaginal discharge that smells bad", say: "vaginal discharge that smells bad", level: "urgent", sources: ["cdc_hearher"] },
     { id: "leg", label: "Severe swelling, redness, or pain of your leg or arm", say: "severe swelling, redness or pain in my leg or arm", level: "urgent", sources: ["cdc_hearher", "awhonn"] },
@@ -66,8 +67,9 @@
 
   // Signs that, with a severe reading, mean 911 per the American Heart Association:
   // severe headache, change in vision, abdominal pain, chest pain,
-  // significant swelling, or shortness of breath.
-  var BP_911_SYMPTOMS = ["headache", "vision", "belly", "chest", "swelling", "breathing"];
+  // significant swelling, or shortness of breath. ACOG adds upper belly or
+  // shoulder pain as a sign of preeclampsia after birth, so it counts as abdominal pain.
+  var BP_911_SYMPTOMS = ["headache", "vision", "belly", "upperbelly", "chest", "swelling", "breathing"];
 
   function rank(level) { return LEVELS.indexOf(level); }
   function worst(a, b) { return rank(a) <= rank(b) ? a : b; }
@@ -92,7 +94,8 @@
     return null;
   }
 
-  // American Heart Association pregnancy categories.
+  // American Heart Association pregnancy categories. After birth, ACOG says to call
+  // the doctor right away at 140/90 or higher, so "high" means care right away here.
   function bpCategory(sys, dia) {
     if (!validBP(sys, dia)) return null;
     if (sys >= 160 || dia >= 110) return "severe";
@@ -101,24 +104,47 @@
     return "normal";
   }
 
-  // PHQ-2: two items, each 0-3, over the past 2 weeks. A score of 3 or more
-  // is the usual cutoff for a positive screen.
-  var PHQ2_ITEMS = [
-    "Little interest or pleasure in doing things",
-    "Feeling down, depressed, or hopeless"
+  // Edinburgh Postnatal Depression Scale (EPDS). J. L. Cox, J. M. Holden, R. Sagovsky,
+  // British Journal of Psychiatry, June 1987, Vol. 150. Free to reproduce with this credit.
+  // Ten questions about the past 7 days, each scored 0 to 3. Items 3 and 5 to 10 are
+  // scored in reverse (3, 2, 1, 0). A total of 10 or more suggests possible depression.
+  // Any answer but "Never" on item 10 needs a check right away.
+  var EPDS_CREDIT = "Edinburgh Postnatal Depression Scale. J. L. Cox, J. M. Holden, R. Sagovsky. British Journal of Psychiatry, June 1987, Vol. 150.";
+  var EPDS_CUTOFF = 10;
+  var EPDS_ITEMS = [
+    { q: "I have been able to laugh and see the funny side of things", a: ["As much as I always could", "Not quite so much now", "Definitely not so much now", "Not at all"], rev: false },
+    { q: "I have looked forward with enjoyment to things", a: ["As much as I ever did", "Rather less than I used to", "Definitely less than I used to", "Hardly at all"], rev: false },
+    { q: "I have blamed myself unnecessarily when things went wrong", a: ["Yes, most of the time", "Yes, some of the time", "Not very often", "No, never"], rev: true },
+    { q: "I have been anxious or worried for no good reason", a: ["No, not at all", "Hardly ever", "Yes, sometimes", "Yes, very often"], rev: false },
+    { q: "I have felt scared or panicky for no very good reason", a: ["Yes, quite a lot", "Yes, sometimes", "No, not much", "No, not at all"], rev: true },
+    { q: "Things have been getting on top of me", a: ["Yes, most of the time I haven't been able to cope at all", "Yes, sometimes I haven't been coping as well as usual", "No, most of the time I have coped quite well", "No, I have been coping as well as ever"], rev: true },
+    { q: "I have been so unhappy that I have had difficulty sleeping", a: ["Yes, most of the time", "Yes, sometimes", "Not very often", "No, not at all"], rev: true },
+    { q: "I have felt sad or miserable", a: ["Yes, most of the time", "Yes, quite often", "Not very often", "No, not at all"], rev: true },
+    { q: "I have been so unhappy that I have been crying", a: ["Yes, most of the time", "Yes, quite often", "Only occasionally", "No, never"], rev: true },
+    { q: "The thought of harming myself has occurred to me", a: ["Yes, quite often", "Sometimes", "Hardly ever", "Never"], rev: true }
   ];
-  var PHQ2_CHOICES = ["Not at all", "Several days", "More than half the days", "Nearly every day"];
 
-  function phq2Score(a, b) {
-    var x = Number(a), y = Number(b);
-    if (!(x >= 0 && x <= 3 && y >= 0 && y <= 3)) return null;
-    return x + y;
+  // answers: 10 choice positions (0 = first answer listed). Returns
+  // { score: 0-30, selfHarm: item 10's score 0-3 }, or null if any answer is missing.
+  function epdsScore(answers) {
+    if (!answers || answers.length !== EPDS_ITEMS.length) return null;
+    var total = 0, selfHarm = 0;
+    for (var i = 0; i < EPDS_ITEMS.length; i++) {
+      if (answers[i] === null || answers[i] === undefined || answers[i] === "") return null;
+      var c = Number(answers[i]);
+      if (!(c === 0 || c === 1 || c === 2 || c === 3)) return null;
+      var pts = EPDS_ITEMS[i].rev ? 3 - c : c;
+      total += pts;
+      if (i === 9) selfHarm = pts;
+    }
+    return { score: total, selfHarm: selfHarm };
   }
 
   // Sort one check-in into a level, with every reason and its sources.
-  // checkin: { signs: [ids], bp: {sys, dia} | null }, phq: score or null
+  // checkin: { signs: [ids], bp: {sys, dia} | null }
   // checkin.mood: 1 (very low) to 5 (very good), or null.
-  function triage(checkin, phq) {
+  // epds: { score, selfHarm } from a mood check in the last 7 days, or null.
+  function triage(checkin, epds) {
     var signs = (checkin && checkin.signs) || [];
     var reasons = [];
     var level = "ok";
@@ -149,14 +175,21 @@
         reasons.push({ level: "urgent", text: "Blood pressure " + reading + " (top number below 90). After birth, low blood pressure can be a sign of heavy bleeding or infection", say: "a low blood pressure of " + reading, sources: ["acog_after"] });
         level = worst(level, "urgent");
       } else if (cat === "high") {
-        reasons.push({ level: "provider", text: "Blood pressure " + reading + " (140/90 or higher)", say: "a blood pressure of " + reading, sources: ["aha_bp"] });
-        level = worst(level, "provider");
+        reasons.push({ level: "urgent", text: "Blood pressure " + reading + " (140/90 or higher). After birth, ACOG says to call your doctor right away", say: "a blood pressure of " + reading, sources: ["acog_after", "aha_bp"] });
+        level = worst(level, "urgent");
       }
     }
 
-    if (phq !== null && phq !== undefined && phq >= 3) {
-      reasons.push({ level: "provider", text: "Your mood check (PHQ-2 score " + phq + " of 6) suggests talking to someone about depression", say: "low mood or loss of interest for much of the last two weeks", sources: ["phq2"] });
-      level = worst(level, "provider");
+    if (epds) {
+      if (epds.selfHarm > 0) {
+        reasons.push({ level: "urgent", text: "In your mood check, you said the thought of harming yourself has come up. That needs a check right away", say: "thoughts of harming myself", sources: ["epds", "hrsa_hotline"] });
+        level = worst(level, "urgent");
+        crisis = true;
+      }
+      if (epds.score >= EPDS_CUTOFF) {
+        reasons.push({ level: "provider", text: "Your mood check (EPDS score " + epds.score + " of 30) is 10 or more, which suggests talking to your doctor or midwife about depression", say: "a postpartum depression screen score of " + epds.score + " out of 30", sources: ["epds"] });
+        level = worst(level, "provider");
+      }
     }
 
     // A very low mood is never waved through as an all-clear.
@@ -209,8 +242,8 @@
 
   var api = {
     LEVELS: LEVELS, LEVEL_INFO: LEVEL_INFO, SIGNS: SIGNS, SIGN_BY_ID: SIGN_BY_ID,
-    BP_911_SYMPTOMS: BP_911_SYMPTOMS, PHQ2_ITEMS: PHQ2_ITEMS, PHQ2_CHOICES: PHQ2_CHOICES,
-    validBP: validBP, bpProblem: bpProblem, bpCategory: bpCategory, phq2Score: phq2Score, triage: triage,
+    BP_911_SYMPTOMS: BP_911_SYMPTOMS, EPDS_ITEMS: EPDS_ITEMS, EPDS_CUTOFF: EPDS_CUTOFF, EPDS_CREDIT: EPDS_CREDIT,
+    validBP: validBP, bpProblem: bpProblem, bpCategory: bpCategory, epdsScore: epdsScore, triage: triage,
     parseDate: parseDate, daysBetween: daysBetween, addDays: addDays, prettyDate: prettyDate,
     buildScript: buildScript
   };

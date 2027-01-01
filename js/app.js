@@ -270,8 +270,8 @@
       var last = bps[bps.length - 1].bp;
       var cat = R.bpCategory(last.sys, last.dia);
       bpTile.appendChild(el("div", { class: "big", text: last.sys + "/" + last.dia }));
-      bpTile.appendChild(el("span", { class: "chip " + (cat === "severe" ? "c-ur" : cat === "high" ? "c-pr" : "c-ok"),
-        text: cat === "severe" ? "160/110 or higher" : cat === "high" ? "140/90 or higher" : "Below 140/90" }));
+      bpTile.appendChild(el("span", { class: "chip " + (cat === "severe" || cat === "low" ? "c-ur" : cat === "high" ? "c-pr" : "c-ok"),
+        text: cat === "severe" ? "160/110 or higher" : cat === "low" ? "Low: top below 90" : cat === "high" ? "140/90 or higher" : "Below 140/90" }));
       if (bps.length > 1) {
         var W = 160, H = 40, lo = 100, hi = 170;
         var sp = svgEl("svg", { viewBox: "0 0 " + W + " " + H, class: "spark", preserveAspectRatio: "none", role: "img", "aria-label": "Top blood pressure number, last " + bps.length + " readings" });
@@ -390,7 +390,8 @@
   }
 
   function viewResult(result) {
-    var box = el("section", { class: "card result level-" + result.level, role: "alert" });
+    var look = result.level === "ok" && result.lowMood ? "provider" : result.level;
+    var box = el("section", { class: "card result level-" + look, role: "alert" });
     box.appendChild(el("h2", { text: result.info.title }));
     box.appendChild(el("p", { class: "action", text: result.info.action }));
     if (result.bpError) box.appendChild(el("p", { class: "err", role: "alert", text: result.bpError }));
@@ -424,7 +425,7 @@
         el("p", { class: "quote", text: "“" + script + "”" }),
         copyBtn,
         el("p", { class: "small-note" }, "CDC asks new mothers to tell staff they were pregnant in the last year. ", srcLink("cdc_hearher"))));
-    } else {
+    } else if (!(result.crisis && result.info.source === "hrsa_hotline")) {
       box.appendChild(srcLink(result.info.source));
     }
     var close = el("button", { class: "link", type: "button", text: "Hide this result" });

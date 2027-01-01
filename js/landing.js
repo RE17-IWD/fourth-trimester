@@ -166,11 +166,11 @@
     for (var k = 0; k < dust.length; k++) {
       var d = dust[k], p = project(d.a + t * 0.02 * d.s, R * d.r, R * d.y);
       ctx.globalAlpha = 0.12 + 0.18 * (1 - (p.z + R) / (2 * R));
-      ctx.fillStyle = "#f4c7b0";
+      ctx.fillStyle = "#f4f1ea";
       ctx.beginPath(); ctx.arc(p.x, p.y, 0.9 * p.f, 0, 6.283); ctx.fill();
     }
     // ring path
-    ctx.globalAlpha = 0.22; ctx.strokeStyle = "#b58cc4"; ctx.lineWidth = 1;
+    ctx.globalAlpha = 0.16; ctx.strokeStyle = "#f4f1ea"; ctx.lineWidth = 1;
     ctx.beginPath();
     for (var s = 0; s <= 120; s++) {
       var q = project(s / 120 * 6.283, R, 0);
@@ -187,15 +187,15 @@
     for (var j = 0; j < pts.length; j++) {
       var pt = pts[j], depth = 1 - (pt.z + R) / (2 * R);
       var weekStart = pt.day % 7 === 0;
-      var col = pt.day < 7 ? "#f4a582" : "#d48fe0";
+      var col = "#f4f1ea";
       var rad = (weekStart ? 3.4 : 2.2) * pt.f;
-      ctx.globalAlpha = 0.35 + 0.65 * depth;
+      ctx.globalAlpha = (pt.day < 7 ? 0.15 : 0.3) + 0.55 * depth;
       if (pt.day === TODAY) {
         var pulse = reduce ? 0.5 : (Math.sin(t * 2.4) + 1) / 2;
         ctx.globalAlpha = 0.25 * (1 - pulse) + 0.1;
-        ctx.fillStyle = "#ffd3c0";
+        ctx.fillStyle = "#ff5b3a";
         ctx.beginPath(); ctx.arc(pt.x, pt.y, (10 + pulse * 14) * pt.f, 0, 6.283); ctx.fill();
-        ctx.globalAlpha = 1; col = "#ffffff"; rad = 5 * pt.f;
+        ctx.globalAlpha = 1; col = "#ff5b3a"; rad = 5 * pt.f;
       }
       ctx.fillStyle = col;
       ctx.beginPath(); ctx.arc(pt.x, pt.y, rad, 0, 6.283); ctx.fill();

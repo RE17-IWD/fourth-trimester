@@ -1,8 +1,8 @@
 # Fourth Trimester
 
-A private recovery tracker for the 12 weeks after birth.
+A private safety check for the year after birth, where every warning sign and blood pressure line names its public health source.
 
-In the US, 53% of pregnancy-related deaths happen between one week and one year after birth, and CDC's maternal mortality review committees judged 84% of pregnancy-related deaths preventable ([CDC, 2017–2019 data](https://www.cdc.gov/maternal-mortality/media/pdfs/Pregnancy-Related-Deaths-Data-MMRCs-2017-2019-H.pdf)). Most pregnancy apps stop at birth or at 6 weeks. Fourth Trimester covers the whole 12 weeks that ACOG calls the fourth trimester, and every piece of health advice in it comes from a named public-health source.
+In CDC's 2017–2019 review committee data, 53% of pregnancy-related deaths in the US happened between one week and one year after birth, and 84% were judged preventable ([CDC review committee data](https://www.cdc.gov/maternal-mortality/php/data-research/mmrc/index.html)). Fourth Trimester runs a daily warning-sign check for that whole year, with a recovery guide and checkup schedule for the first 12 weeks. Symptoms and blood pressure combine into one answer, and the app writes the sentence to say on the phone.
 
 HackTheCure 2026–27 entry, Maternal, Child & Reproductive Health track.
 
@@ -60,6 +60,6 @@ npm test
 
 ## Limits
 
-Hotlines and sources are US-based. The app hasn't been tested with mothers or clinicians yet. See [REAL.md](REAL.md) for what is real and what is next.
+Hotlines and sources are US-based, and the app is in English only. No clinician sees her answers. Data lives in the browser, and Safari can clear it after 7 days without a visit, so use the backup button. The app hasn't been tested with mothers or clinicians yet. See [REAL.md](REAL.md) for what is real and what is next.
 
 Built during HackTheCure (Dec 27, 2026 to Jan 2, 2027). See [AI-USE.md](AI-USE.md) for how AI tools were used.

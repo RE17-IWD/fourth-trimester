@@ -1,47 +1,82 @@
 # Devpost text (paste into the submission)
 
+Submit by Saturday, January 2, 8:59 PM Pacific (11:59 PM Eastern). Aim for 8:30 PM. The video is required: YouTube, 3 minutes or less.
+
 **Project name:** Fourth Trimester
 
-**Tagline:** A private recovery tracker for the 12 weeks after birth, where every warning sign comes from CDC and every blood-pressure line from the American Heart Association.
+**Tagline:** A private safety check for the year after birth, where every warning sign and blood pressure line names its public health source.
 
 **Track:** Maternal, Child & Reproductive Health
 
+## What's different
+
+A new mother ticks what she feels and types her blood pressure if she has a cuff. Fourth Trimester turns both into one answer: "Call 911 now", "Get medical care right away" or "Tell your doctor or midwife". The combination matters. A reading of 162/104 alone means calling her provider now, but the same reading with a headache means 911, because that's where the American Heart Association draws the line. Then the app writes the sentence to say on the phone, in her own words: when she gave birth and what she has, because CDC asks new mothers to tell staff they were recently pregnant.
+
+Paper handouts list the signs but can't combine them with a reading. Hospital monitoring programs combine them, but only for patients they enroll. This works for anyone with a phone browser, with no account.
+
 ## The problem
 
-In the US, 53% of pregnancy-related deaths happen between one week and one year after birth, and CDC's maternal mortality review committees found 84% of pregnancy-related deaths preventable (CDC, 2017–2019 data, 1,018 deaths). Mental health conditions are the leading cause. Yet care thins out right when mothers go home: ACOG recommends contact with a provider by week 3 and a full visit by week 12, and WHO reports that more than 3 in 10 women and babies worldwide get no postnatal care in the first days after birth. Most pregnancy apps stop at birth or at 6 weeks.
+In CDC's 2017–2019 maternal mortality review data (1,018 pregnancy-related deaths), 53% of deaths happened between one week and one year after birth, review committees judged 84% preventable, and mental health conditions were the leading cause at 22.7%. We use that report because it gives the timing breakdown. CDC has since posted data through 2021 on its review committee page, but as interactive charts we couldn't quote exactly, so every figure here is labeled 2017–2019.
 
-## Who it helps
+CDC says its urgent warning signs apply "during pregnancy and in the year after delivery". The daily check in Fourth Trimester runs for that whole year. The recovery guide and checkup schedule cover the first 12 weeks, when ACOG recommends contact with a provider by week 3 and a full visit by week 12.
 
-A new mother in the 12 weeks after she leaves the hospital: one postpartum visit on the calendar, a newborn taking all her attention, and no easy way to tell normal recovery from a warning sign.
+## Who it helps, and how she would find it
+
+A new mother in the year after she leaves the hospital: a newborn taking all her attention, and no easy way to tell normal recovery from a warning sign.
+
+Our plan for reaching her, which we haven't started: a QR code printed on the discharge handout. Nurses already hand out AWHONN's POST-BIRTH warning-sign sheet at discharge, and AWHONN licenses it for exactly that. A QR code on that sheet, or on a WIC office flyer, would take her from the paper list to a daily check that combines the signs with her blood pressure. The next step is showing it to one maternity nurse and one WIC office.
 
 ## What it does
 
-- **Warning signs:** a daily check of CDC's urgent maternal warning signs plus a blood-pressure log. Answers sort into "Call 911 now", "Get medical care right away" or "Tell your doctor or midwife", using AWHONN's POST-BIRTH list and the American Heart Association's 140/90 and 160/110 lines. It then writes the sentence to say when she calls, because CDC asks new mothers to tell staff they were recently pregnant.
-- **Recovery milestones:** what's normal week by week, from MedlinePlus, ACOG and WHO.
-- **Appointment reminders:** the WHO and ACOG checkup schedule built from the birth date, her own appointments, and a calendar file her phone reminds her from.
-- **Breastfeeding resources:** CDC, WIC and Office on Women's Health help, plus tips for parents who formula-feed.
-- **Emotional well-being:** a daily mood check and a weekly PHQ-2 screen, charted. Thoughts of self-harm always show 988 and the National Maternal Mental Health Hotline (1-833-TLC-MAMA).
-- **Visit summary:** one printable page of blood pressures, reported signs, mood scores and her questions.
+- **Daily warning-sign check:** 19 signs. 14 come from CDC's urgent warning-sign list, and every one is ranked "get care right away" or higher, with AWHONN's POST-BIRTH list deciding which mean 911. AWHONN adds seizure and an incision that isn't healing. MedlinePlus adds three call-your-provider signs.
+- **Blood pressure:** the American Heart Association's 140/90 and 160/110 lines, plus a low-pressure check (ACOG lists low blood pressure as a sign of heavy bleeding after birth).
+- **The sentence to say when she calls,** in the first person.
+- **Safety by design:** a typo in the reading never hides the answer for the signs she ticked; a blank form or a very low mood is never shown as an all-clear; the last answer stays on screen until she dismisses it.
+- **Recovery guide:** what's normal week by week for 12 weeks, with extra notes after a C-section.
+- **Checkups and reminders:** the WHO and ACOG schedule from the birth date, her own appointments, and a calendar file with upcoming visits plus a 9 AM daily reminder to check, until the baby's first birthday.
+- **Mood:** a daily mood check and a weekly PHQ-2 screen. Thoughts of self-harm or a very low mood always show 988 and the National Maternal Mental Health Hotline (1-833-TLC-MAMA).
+- **Visit summary:** one printable page of readings, signs, daily mood, PHQ-2 scores and her questions. She can remove a wrong entry, edit her details, and download a backup.
 
 ## How we built it
 
-Plain HTML, CSS and JavaScript, so it runs in any phone browser with nothing to install. A small rules engine makes every health decision; each rule names its source, and the source shows next to the advice in the app. 18 unit tests check every rule, the blood-pressure lines at their edges, the PHQ-2 cutoff, the visit dates and the calendar file, and a headless test clicks through every screen. There is no server: data stays in the browser on the device, and a strict Content Security Policy stops the page from sending anything.
+Plain HTML, CSS and JavaScript, so it runs in any phone browser with nothing to install. A small rules engine (`js/rules.js`) makes every health decision, and each rule names its source, shown next to the advice. 26 unit tests cover the rules, including one that checks CDC's list sign by sign against the app. A headless test clicks through every screen. There's no server: data stays in the browser, and a strict Content Security Policy stops the page from sending anything.
 
-## Evidence it can work
+## Evidence, and what it doesn't show
 
-In a randomized trial of 206 women, 92% of those sending home blood-pressure readings by text had a reading recorded in the first 10 days after birth, compared with 44% of those asked to come to the office (Hirshberg et al., BMJ Quality & Safety, 2018). Home checks get done when they're easy.
+In a randomized trial, 206 women with high blood pressure in pregnancy were given an automatic cuff and asked to text readings twice a day for two weeks after birth. A reading was recorded in the first 10 days for 92.2% of them, compared with 43.7% of those asked to come to the office (Hirshberg et al., BMJ Quality & Safety, 2018). That supports home checks when they're easy and someone asks. It doesn't test this app: we don't hand out cuffs, send texts, or have a clinician reading the numbers.
+
+## Obstacles we know about
+
+- **Cuffs:** many mothers don't own one. The sign check works without a reading, and the trial above shows what handing out cuffs can do.
+- **Daily use:** the calendar reminder helps, but there are no push notifications yet.
+- **No clinician review:** nobody sees her answers. The app tells her when to call; it doesn't monitor her.
+- **Regulation:** software that tells people when to seek care may fall under FDA rules for medical software. We haven't had that reviewed, and a real launch would need it.
+- **Language and country:** English only, with US emergency numbers and US hotlines.
+- **Data loss:** data lives in the browser. Safari can clear a site's data after 7 days of browsing without a visit, so the app offers a backup file and suggests adding it to the home screen.
+- **Testing:** no mother, nurse or midwife has tried it yet.
+
+## How it compares
+
+- **AWHONN's POST-BIRTH handout and magnet:** the same signs on paper, given at discharge. It can't combine a sign with a blood pressure reading or write what to say.
+- **Hospital remote blood pressure programs:** Penn Medicine's Heart Safe Motherhood (texted readings), UF Health's MOMitor app, and Ochsner's program using Epic MyChart with a home cuff. Clinicians watch the readings, which we can't match, but patients have to be enrolled by the hospital.
+- **Mahmee:** a care management platform that connects mothers with providers, offered through health systems and insurers.
+
+Fourth Trimester needs no enrollment and no account, runs for a year, and gives the same answer every time, but no clinician is on the other end.
 
 ## Challenges
 
-Turning guidance written for clinicians into words a tired new parent can act on, without ever sorting a CDC warning sign below "get care right away".
+- **We broke our own safety claim.** Our write-up said no CDC warning sign is ranked below "get care right away", but we had merged CDC's "vaginal discharge that smells bad" with a MedlinePlus call-your-provider sign. A review caught it. We split the sign and wrote a test that walks CDC's list line by line, because our old test only counted signs and couldn't have caught it.
+- **A typo hid an emergency.** Ticking chest pain and typing only the top blood pressure number gave an error and no 911 answer, because the app checked the reading before the signs. Now the signs are always judged first, and the reading's problem is shown beside the answer.
+- **The phone sentence had the wrong pronouns.** It had her say "thoughts about harming yourself". Every sign now has its own first-person wording, and a test checks that none says "you".
+- **Sources move.** Two of our links died during the week, so we replaced them with primary pages and opened each one.
 
 ## What we learned
 
-Most of these deaths are preventable, and the warning signs are already public. The gap is getting them in front of mothers at the right time, in plain words, with a clear next step.
+Order matters in safety code: judge the signs before validating anything else. A test should check the claim you make ("nothing CDC lists is ranked too low"), not a count. And being honest about scope, like what the trial shows and who we can't reach yet, makes the project easier to trust.
 
 ## What's next
 
-Testing with new mothers, nurses and midwives; Spanish; versions with local emergency numbers for other countries; optional text reminders.
+Show it to a maternity nurse and a WIC office and put a QR code on a discharge handout; test with new mothers; Spanish; local emergency numbers for other countries; optional text reminders; a provider-set blood pressure target.
 
 ## Built with
 
@@ -51,4 +86,4 @@ HTML, CSS, JavaScript, Node.js test runner, jsdom. Research, planning and code w
 
 - Demo: https://fourth-trimester-nine.vercel.app
 - Code: https://github.com/RE17-IWD/fourth-trimester
-- Video: (add the YouTube link)
+- Video: (add the YouTube link, 3 minutes or less)

@@ -7,8 +7,8 @@
       url: "https://www.cdc.gov/hearher/maternal-warning-signs/index.html"
     },
     awhonn: {
-      name: "AWHONN POST-BIRTH warning signs (via Lamaze International)",
-      url: "https://lamaze.org/Giving-Birth-with-Confidence/GBWC-Post/do-you-know-these-deadly-post-birth-warning-signs"
+      name: "AWHONN: POST-BIRTH warning signs",
+      url: "https://awhonn.org/black-history-month-acting-on-these-post-birth-warning-signs-can-help-save-black-moms-lives/"
     },
     aha_bp: {
       name: "American Heart Association: pregnancy blood pressure categories",
@@ -17,6 +17,14 @@
     medlineplus: {
       name: "MedlinePlus: after vaginal delivery",
       url: "https://medlineplus.gov/ency/patientinstructions/000628.htm"
+    },
+    medlineplus_cs: {
+      name: "MedlinePlus: going home after a C-section",
+      url: "https://medlineplus.gov/ency/patientinstructions/000624.htm"
+    },
+    acog_after: {
+      name: "ACOG: 3 conditions to watch for after childbirth",
+      url: "https://www.acog.org/womens-health/experts-and-stories/the-latest/3-conditions-to-watch-for-after-childbirth"
     },
     acog_736: {
       name: "ACOG Committee Opinion 736: Optimizing Postpartum Care",
@@ -31,8 +39,8 @@
       url: "https://www.who.int/news/item/30-03-2022-who-urges-quality-care-for-women-and-newborns-in-critical-first-weeks-after-childbirth"
     },
     phq2: {
-      name: "PHQ-2 (Kroenke, Spitzer, Williams), via NIDA",
-      url: "https://cde.nida.nih.gov/node/22"
+      name: "PHQ-2 depression screen (University of Washington)",
+      url: "https://www.hiv.uw.edu/page/mental-health-screening/phq-2"
     },
     hrsa_hotline: {
       name: "HRSA: National Maternal Mental Health Hotline",

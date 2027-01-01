@@ -102,7 +102,9 @@
 
   // ---------- routing ----------
   var tab = "today";
-  var lastResult = null;
+  // The last answer stays on screen, even after a refresh, until she hides it.
+  var lastResult = state.last || null;
+  function setLast(r) { lastResult = r; if (r) state.last = r; else delete state.last; save(); }
   var app = document.getElementById("app");
   var tabs = document.getElementById("tabs");
   var TAB_ICONS = { today: "pulse", recovery: "sprout", visits: "calendar", feeding: "drop", mood: "smile", summary: "clip" };
@@ -131,7 +133,7 @@
   var atHome = !(hist && hist.state && hist.state.ft === "app");
   function showingLanding() { return !!landing && !landing.hidden; }
   function markApp() { if (hist && showingLanding()) hist.pushState({ ft: "app" }, ""); }
-  function openApp() { markApp(); atHome = false; lastResult = null; tab = "today"; render(); window.scrollTo(0, 0); }
+  function openApp() { markApp(); atHome = false; tab = "today"; render(); window.scrollTo(0, 0); }
   document.addEventListener("click", function (e) {
     var t = e.target.closest ? e.target.closest("[data-action=sample]") : null;
     if (!t) return;
@@ -260,7 +262,7 @@
     var nv = nextVisit();
     wrap.appendChild(el("section", { class: "hello" }, ring,
       el("div", null, el("h2", { text: "Day " + d + " after birth" }),
-        el("p", { text: (d > 84 ? "Past week 12" : "Week " + (Math.floor(d / 7) + 1) + " of 12") + (nv ? ". Next: " + nv.title.replace(/ \(.*\)$/, "") + "." : ".") }))));
+        el("p", { text: (d > 84 ? "Past week 12. Keep up the daily check until your baby's first birthday" : "Week " + (Math.floor(d / 7) + 1) + " of 12") + (nv ? ". Next: " + nv.title.replace(/ \(.*\)$/, "") + "." : ".") }))));
 
     var bps = state.checkins.filter(function (x) { return x.bp; }).slice(-7);
     var bpTile = el("div", { class: "tile" }, el("div", { class: "head" }, icon("pulse"), "Blood pressure"));
@@ -316,12 +318,13 @@
   // ---------- today ----------
   function viewToday() {
     var wrap = el("div");
-    if (state.demoToday) wrap.appendChild(el("p", { class: "note", text: "You're viewing made-up sample data. Erase it from the Summary tab to start your own." }));
+    if (state.demoToday) wrap.appendChild(el("p", { class: "note" }, "You're viewing made-up sample data. ",
+      el("button", { class: "link", type: "button", onclick: startOwn, text: "Start my own" })));
 
     if (lastResult) wrap.appendChild(viewResult(lastResult));
     wrap.appendChild(viewDashboard());
 
-    var f = el("form", { class: "form" });
+    var f = el("form", { class: "form", novalidate: true });
     f.appendChild(el("p", { class: "lead", text: "Do you have any of these right now?" }));
     var list = el("div", { class: "checks" });
     R.SIGNS.forEach(function (s) {
@@ -333,8 +336,8 @@
     f.appendChild(list);
 
     f.appendChild(el("p", { class: "lead", text: "Blood pressure (optional)" }));
-    var sys = el("input", { type: "number", inputmode: "numeric", id: "sys", placeholder: "Top number", min: "60", max: "260" });
-    var dia = el("input", { type: "number", inputmode: "numeric", id: "dia", placeholder: "Bottom number", min: "30", max: "160" });
+    var sys = el("input", { type: "number", inputmode: "numeric", id: "sys", placeholder: "Top number" });
+    var dia = el("input", { type: "number", inputmode: "numeric", id: "dia", placeholder: "Bottom number" });
     f.appendChild(el("div", { class: "row" },
       el("label", { class: "sr", for: "sys", text: "Top number (systolic)" }), sys,
       el("span", { class: "slash", text: "/" }),
@@ -359,21 +362,24 @@
       e.preventDefault();
       err.textContent = "";
       var signs = Array.prototype.map.call(f.querySelectorAll(".checks input:checked"), function (x) { return x.value; });
-      var bp = null;
-      if (sys.value || dia.value) {
-        var a = Number(sys.value), b = Number(dia.value);
-        if (!R.validBP(a, b)) { err.textContent = "That blood pressure doesn't look right. Enter both numbers, top number first (for example 120 / 80)."; return; }
-        bp = { sys: a, dia: b };
-      }
       var moodSel = f.querySelector("input[name=mood]:checked");
-      var entry = { id: uid(), date: today(), signs: signs, bp: bp, mood: moodSel ? Number(moodSel.value) : null };
+      var mood = moodSel ? Number(moodSel.value) : null;
+      // A typo in the reading must never hide the answer for the signs she ticked.
+      var bpErr = R.bpProblem(sys.value, dia.value);
+      var bp = null;
+      if (!bpErr && (sys.value.trim() || dia.value.trim())) bp = { sys: Number(sys.value), dia: Number(dia.value) };
+      if (!signs.length && !bp && !mood) {
+        err.textContent = bpErr || "Nothing was entered yet. Tick any warning signs you have right now, or add a blood pressure or how you feel, then press Check.";
+        return;
+      }
+      var entry = { id: uid(), date: today(), signs: signs, bp: bp, mood: mood };
       var lp = latestPhq();
       var phq = lp && R.daysBetween(lp.date, today()) <= 14 ? lp.score : null;
       var result = R.triage(entry, phq);
+      if (bpErr) result.bpError = "Your blood pressure wasn't saved: " + bpErr;
       entry.level = result.level;
       state.checkins.push(entry);
-      save();
-      lastResult = result;
+      setLast(result);
       render();
       app.focus();
       window.scrollTo(0, 0);
@@ -387,6 +393,9 @@
     var box = el("section", { class: "card result level-" + result.level, role: "alert" });
     box.appendChild(el("h2", { text: result.info.title }));
     box.appendChild(el("p", { class: "action", text: result.info.action }));
+    if (result.bpError) box.appendChild(el("p", { class: "err", role: "alert", text: result.bpError }));
+    if (result.lowMood) box.appendChild(el("button", { class: "secondary small", type: "button", text: "Take the 2-question mood check",
+      onclick: function () { tab = "mood"; render(); window.scrollTo(0, 0); } }));
     if (result.level === "emergency") box.appendChild(el("a", { class: "big-call", href: "tel:911", text: "Call 911" }));
     if ((result.level === "urgent" || result.level === "provider") && state.profile && state.profile.phone) {
       box.appendChild(el("a", { class: "big-call alt", href: "tel:" + state.profile.phone.replace(/[^0-9+]/g, ""), text: "Call my doctor or midwife" }));
@@ -419,7 +428,7 @@
       box.appendChild(srcLink(result.info.source));
     }
     var close = el("button", { class: "link", type: "button", text: "Hide this result" });
-    close.addEventListener("click", function () { lastResult = null; render(); });
+    close.addEventListener("click", function () { setLast(null); render(); });
     box.appendChild(close);
     return box;
   }
@@ -432,10 +441,12 @@
     var c = card("This week (day " + d + ")");
     if (!now.length) c.appendChild(el("p", { text: "No new milestones this week. Keep up your daily check." }));
     now.forEach(function (m) { c.appendChild(milestone(m, true)); });
-    if (state.profile.birthType === "cesarean") {
-      c.appendChild(el("p", { class: "note" }, "After a cesarean, a cut that isn't healing is a reason to get care right away. ", srcLink("awhonn")));
-    }
     wrap.appendChild(c);
+    if (state.profile.birthType === "cesarean") {
+      var cs = card("After a C-section");
+      C.CSECTION.forEach(function (m) { cs.appendChild(milestone(m, false)); });
+      wrap.appendChild(cs);
+    }
 
     var all = card("Weeks 0 to 12");
     var ol = el("ol", { class: "timeline" });
@@ -498,22 +509,32 @@
     wrap.appendChild(mine);
 
     var exp = card("Get reminders on your phone",
-      el("p", { text: "Download a calendar file with these checkups and your appointments. Your phone's calendar reminds you the day before." }),
+      el("p", { text: "Download a calendar file with your upcoming checkups, your appointments, and a 9 AM reminder each day to do the check until your baby's first birthday." }),
       el("button", { class: "primary", type: "button", onclick: downloadICS, text: "Add to my calendar" }));
     wrap.appendChild(exp);
     return wrap;
   }
 
   function downloadICS() {
-    var events = [];
+    var t = today(), events = [];
     C.recommendedVisits(state.profile.birthDate).forEach(function (v) {
       if (state.done[v.key]) return;
-      events.push({ uid: v.key, title: v.title, date: v.start, notes: "Recommended window: " + R.prettyDate(v.start) + " to " + R.prettyDate(v.end) + ". " + S[v.source].name + "." });
+      var d = C.reminderDate(v, t);
+      if (!d) return;
+      events.push({ uid: v.key, title: v.title, date: d, notes: "Recommended window: " + R.prettyDate(v.start) + " to " + R.prettyDate(v.end) + ". " + S[v.source].name + "." });
     });
-    state.appts.forEach(function (a) { events.push({ uid: a.id, title: a.title, date: a.date, notes: a.notes }); });
+    state.appts.forEach(function (a) { if (R.daysBetween(t, a.date) >= 0) events.push({ uid: a.id, title: a.title, date: a.date, notes: a.notes }); });
+    var until = R.addDays(state.profile.birthDate, 365);
+    if (R.daysBetween(t, until) > 0) {
+      events.push({ uid: "daily-check", title: "Fourth Trimester: today's warning-sign check", date: R.addDays(t, 1), time: "0900", until: until,
+        notes: "Open Fourth Trimester and do today's check. If you have a warning sign, don't wait for this reminder: get care now." });
+    }
     var stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
-    var blob = new Blob([C.buildICS(events, stamp)], { type: "text/calendar" });
-    var a = el("a", { href: URL.createObjectURL(blob), download: "fourth-trimester-visits.ics" });
+    downloadFile("fourth-trimester-reminders.ics", C.buildICS(events, stamp), "text/calendar");
+  }
+  function downloadFile(name, text, type) {
+    var blob = new Blob([text], { type: type });
+    var a = el("a", { href: URL.createObjectURL(blob), download: name });
     document.body.appendChild(a); a.click(); a.remove();
   }
 
@@ -554,7 +575,7 @@
       if (score === null) return;
       state.phq.push({ date: today(), score: score });
       save();
-      lastResult = score >= 3 ? R.triage({ signs: [] }, score) : null;
+      setLast(score >= 3 ? R.triage({ signs: [] }, score) : null);
       tab = score >= 3 ? "today" : "mood";
       render();
     });
@@ -574,9 +595,9 @@
       return { x: R.daysBetween(state.profile.birthDate, c.date), y: c.mood };
     });
     if (pts.length < 2) return el("p", { text: "Log your mood on the Today tab for a few days to see a chart here." });
-    var W = 320, H = 160, P = 28;
+    var W = 320, H = 160, P = 28, PL = 56;
     var maxX = Math.max(14, Math.max.apply(null, pts.map(function (p) { return p.x; })));
-    function X(x) { return P + (x / maxX) * (W - P - 8); }
+    function X(x) { return PL + (x / maxX) * (W - PL - 8); }
     function Y(y) { return H - P - ((y - 1) / 4) * (H - P - 10); }
     var ns = "http://www.w3.org/2000/svg";
     var svg = document.createElementNS(ns, "svg");
@@ -591,11 +612,11 @@
       svg.appendChild(n); return n;
     }
     [1, 3, 5].forEach(function (y) {
-      add("line", { x1: P, x2: W - 8, y1: Y(y), y2: Y(y), class: "grid" });
-      add("text", { x: 4, y: Y(y) + 4, class: "axis" }, ["", "Low", "", "Okay", "", "Good"][y]);
+      add("line", { x1: PL, x2: W - 8, y1: Y(y), y2: Y(y), class: "grid" });
+      add("text", { x: 4, y: Y(y) + 4, class: "axis" }, ["", "Very low", "", "Okay", "", "Very good"][y]);
     });
     add("text", { x: W - 8, y: H - 6, class: "axis", "text-anchor": "end" }, "Day " + maxX);
-    add("text", { x: P, y: H - 6, class: "axis" }, "Day 0");
+    add("text", { x: PL, y: H - 6, class: "axis" }, "Day 0");
     var d = pts.map(function (p, i) { return (i ? "L" : "M") + X(p.x).toFixed(1) + " " + Y(p.y).toFixed(1); }).join(" ");
     add("path", { d: d, class: "line" });
     pts.forEach(function (p) { add("circle", { cx: X(p.x), cy: Y(p.y), r: 3.5, class: "pt" }); });
@@ -603,6 +624,22 @@
   }
 
   // ---------- summary ----------
+  var MOOD_WORDS = ["", "very low", "low", "okay", "good", "very good"];
+  // Take a wrong entry out: a reading or a day's signs. An empty check-in goes too.
+  function removeEntry(id, what) {
+    state.checkins.forEach(function (c) {
+      if (c.id !== id) return;
+      if (what === "bp") c.bp = null; else c.signs = [];
+    });
+    state.checkins = state.checkins.filter(function (c) { return (c.signs && c.signs.length) || c.bp || c.mood; });
+    save(); render();
+  }
+  function removeLink(id, what) {
+    return el("button", { class: "link noprint", type: "button", text: "Remove", onclick: function () {
+      if (confirm(what === "bp" ? "Remove this blood pressure reading?" : "Remove the warning signs from this day?")) removeEntry(id, what);
+    } });
+  }
+
   function viewSummary() {
     var wrap = el("div");
     var p = state.profile;
@@ -610,19 +647,20 @@
     s.appendChild(el("h2", { text: "Visit summary" }));
     s.appendChild(el("p", { class: "small-note", text: "Print this or show it at your postpartum visit." }));
     s.appendChild(el("p", null, el("strong", { text: "Birth date: " }), R.prettyDate(p.birthDate) + " (day " + dayNum() + ")",
-      p.birthType ? " · " + (p.birthType === "cesarean" ? "cesarean" : "vaginal birth") : "",
-      p.feeding ? " · feeding: " + p.feeding : ""));
+      p.birthType ? " \u00b7 " + (p.birthType === "cesarean" ? "cesarean" : "vaginal birth") : "",
+      p.feeding ? " \u00b7 feeding: " + p.feeding : ""));
 
     var bps = state.checkins.filter(function (c) { return c.bp; });
     s.appendChild(el("h3", { text: "Blood pressure readings" }));
     if (!bps.length) s.appendChild(el("p", { text: "None logged." }));
     else {
-      var t = el("table", null, el("thead", null, el("tr", null, el("th", { text: "Date" }), el("th", { text: "Reading" }), el("th", { text: "AHA category" }))));
+      var t = el("table", null, el("thead", null, el("tr", null, el("th", { text: "Date" }), el("th", { text: "Reading" }), el("th", { text: "AHA category" }), el("th", { class: "noprint", text: "" }))));
       var tb = el("tbody");
       bps.forEach(function (c) {
         var cat = R.bpCategory(c.bp.sys, c.bp.dia);
         tb.appendChild(el("tr", null, el("td", { text: R.prettyDate(c.date) }), el("td", { text: c.bp.sys + "/" + c.bp.dia }),
-          el("td", { text: cat === "severe" ? "160/110 or higher" : cat === "high" ? "140/90 or higher" : "below 140/90" })));
+          el("td", { text: cat === "severe" ? "160/110 or higher" : cat === "high" ? "140/90 or higher" : cat === "low" ? "low (top below 90)" : "below 140/90" }),
+          el("td", { class: "noprint" }, removeLink(c.id, "bp"))));
       });
       t.appendChild(tb); s.appendChild(t);
     }
@@ -633,13 +671,17 @@
     else {
       var ul = el("ul");
       flagged.forEach(function (c) {
-        ul.appendChild(el("li", { text: R.prettyDate(c.date) + ": " + c.signs.map(function (id) { return R.SIGN_BY_ID[id] ? R.SIGN_BY_ID[id].label : id; }).join("; ") }));
+        ul.appendChild(el("li", null, R.prettyDate(c.date) + ": " + c.signs.map(function (id) { return R.SIGN_BY_ID[id] ? R.SIGN_BY_ID[id].label : id; }).join("; ") + " ", removeLink(c.id, "signs")));
       });
       s.appendChild(ul);
     }
 
+    var moods = state.checkins.filter(function (c) { return c.mood; });
+    s.appendChild(el("h3", { text: "Daily mood (1 very low to 5 very good)" }));
+    s.appendChild(moods.length ? el("p", { text: moods.map(function (c) { return R.prettyDate(c.date) + ": " + c.mood + " (" + MOOD_WORDS[c.mood] + ")"; }).join(" \u00b7 ") }) : el("p", { text: "None logged." }));
+
     s.appendChild(el("h3", { text: "Mood checks (PHQ-2, 0 to 6)" }));
-    s.appendChild(state.phq.length ? el("p", { text: state.phq.map(function (x) { return R.prettyDate(x.date) + ": " + x.score; }).join(" · ") }) : el("p", { text: "None yet." }));
+    s.appendChild(state.phq.length ? el("p", { text: state.phq.map(function (x) { return R.prettyDate(x.date) + ": " + x.score; }).join(" \u00b7 ") }) : el("p", { text: "None yet." }));
 
     s.appendChild(el("h3", { text: "My questions for the visit" }));
     var qs = el("ul");
@@ -659,8 +701,31 @@
     s.appendChild(el("button", { class: "primary noprint", type: "button", onclick: function () { window.print(); }, text: "Print or save as PDF" }));
     wrap.appendChild(s);
 
+    wrap.appendChild(viewDetails());
+
+    var fileIn = el("input", { type: "file", id: "restore", accept: ".json,application/json", class: "sr" });
+    fileIn.addEventListener("change", function () {
+      var file = fileIn.files && fileIn.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        try {
+          var d = JSON.parse(reader.result);
+          if (!d || typeof d !== "object" || !Array.isArray(d.checkins)) throw new Error("bad");
+          if (!confirm("Replace what's on this device with the backup?")) return;
+          var b = blank();
+          Object.keys(b).forEach(function (k) { if (d[k] === undefined) d[k] = b[k]; });
+          state = d; lastResult = state.last || null; save(); render();
+        } catch (e) { alert("That file isn't a Fourth Trimester backup."); }
+      };
+      reader.readAsText(file);
+    });
     var data = card("Your data",
-      el("p", { text: "Everything is stored only in this browser on this device. Clearing your browser data, or the button below, erases it." }),
+      el("p", { text: "Everything is stored only in this browser on this device. Clearing your browser data, or the button below, erases it. Safari can also clear a site's data if you don't open it for 7 days of browsing, so keep a backup, or add Fourth Trimester to your home screen." }),
+      el("button", { class: "secondary", type: "button", text: "Download a backup", onclick: function () {
+        downloadFile("fourth-trimester-backup-" + localToday() + ".json", JSON.stringify(state, null, 1), "application/json");
+      } }),
+      el("label", { for: "restore", class: "secondary", text: "Restore from a backup" }), fileIn,
       el("button", { class: "danger", type: "button", onclick: function () {
         if (confirm("Erase everything you've entered? This can't be undone.")) { localStorage.removeItem(KEY); state = blank(); lastResult = null; tab = "today"; render(); }
       }, text: "Erase all my data" }));
@@ -668,11 +733,45 @@
     return wrap;
   }
 
+  // Change the birth date, birth type, feeding or phone without erasing anything.
+  function viewDetails() {
+    var p = state.profile;
+    var f = el("form", { class: "form noprint" });
+    var birth = el("input", { type: "date", id: "e-birth", required: true, max: localToday(), value: p.birthDate });
+    var type = el("select", { id: "e-btype" },
+      el("option", { value: "", text: "Prefer not to say" }),
+      el("option", { value: "vaginal", text: "Vaginal birth" }),
+      el("option", { value: "cesarean", text: "Cesarean (C-section)" }));
+    type.value = p.birthType || "";
+    var feed = el("select", { id: "e-feed" },
+      el("option", { value: "", text: "Prefer not to say" }),
+      el("option", { value: "breast", text: "Breastfeeding" }),
+      el("option", { value: "formula", text: "Formula" }),
+      el("option", { value: "both", text: "Both" }));
+    feed.value = p.feeding || "";
+    var phone = el("input", { type: "tel", id: "e-phone", placeholder: "Optional", autocomplete: "off", value: p.phone || "" });
+    var msg = el("p", { class: "err", role: "alert" });
+    f.appendChild(el("label", { for: "e-birth" }, "Your baby's birth date")); f.appendChild(birth);
+    f.appendChild(el("label", { for: "e-btype" }, "Type of birth")); f.appendChild(type);
+    f.appendChild(el("label", { for: "e-feed" }, "How you're feeding your baby")); f.appendChild(feed);
+    f.appendChild(el("label", { for: "e-phone" }, "Your doctor's or midwife's phone number")); f.appendChild(phone);
+    f.appendChild(msg);
+    f.appendChild(el("button", { type: "submit", class: "secondary", text: "Save my details" }));
+    f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var d = R.daysBetween(birth.value, localToday());
+      if (d === null || d < 0) { msg.textContent = "Enter a birth date that isn't in the future."; return; }
+      state.profile = { birthDate: birth.value, birthType: type.value, feeding: feed.value, phone: phone.value.trim() };
+      save(); render();
+    });
+    return card("My details", f);
+  }
+
   // ---------- about ----------
   function viewAbout() {
     var wrap = el("div");
     var c = card("About Fourth Trimester",
-      el("p", { text: "In the US, 53% of pregnancy-related deaths happen between one week and one year after birth, and CDC's review committees judged 84% of pregnancy-related deaths preventable. Fourth Trimester covers the first 12 weeks, when ACOG recommends contact with a provider by week 3 and a full visit by week 12." }),
+      el("p", { text: "In CDC's 2017\u20132019 review committee data, 53% of US pregnancy-related deaths happened between one week and one year after birth, and 84% were judged preventable. Fourth Trimester's daily check runs for that whole year. Its recovery guide covers the first 12 weeks, when ACOG recommends contact with a provider by week 3 and a full visit by week 12." }),
       el("p", { text: "It does not diagnose. A tested set of rules sorts what you report into how soon to get care, using the wording and thresholds of the sources below. No AI is used for health advice, and nothing you enter leaves your device." }));
     var ul = el("ul", { class: "sources" });
     Object.keys(S).forEach(function (k) { ul.appendChild(el("li", null, el("a", { href: S[k].url, target: "_blank", rel: "noopener noreferrer", text: S[k].name }))); });
@@ -681,6 +780,13 @@
     c.appendChild(el("button", { class: "secondary", type: "button", onclick: function () { tab = "today"; render(); }, text: "Back" }));
     wrap.appendChild(c);
     return wrap;
+  }
+
+  // Leave the sample and set up with a real birth date.
+  function startOwn() {
+    if (!confirm("Erase the made-up sample and set up with your own baby's birth date?")) return;
+    state = blank(); save(); lastResult = null; atHome = false; tab = "today"; render();
+    setTimeout(function () { var s = document.getElementById("setup"); if (s && s.scrollIntoView) s.scrollIntoView(); var b = document.getElementById("birth"); if (b) b.focus(); }, 80);
   }
 
   // ---------- sample data (clearly made up) ----------

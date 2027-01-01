@@ -2,7 +2,7 @@
   "name": "fourth-trimester",
   "version": "1.0.0",
   "private": true,
-  "description": "A private recovery tracker for the 12 weeks after birth, with warning signs from CDC and blood pressure lines from the American Heart Association.",
+  "description": "A private safety check for the year after birth, where every warning sign and blood pressure line names its public health source.",
   "scripts": {
     "test": "node --test tests/rules.test.js && node tests/ui.smoke.js",
     "start": "npx --yes serve ."

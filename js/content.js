@@ -34,7 +34,23 @@
       source: "medlineplus" },
     { from: 63, to: 84, title: "Your full postpartum visit is due by week 12",
       text: "ACOG recommends a full postpartum visit no later than 12 weeks after birth, covering mood, recovery, birth control, sleep and long-term health.",
-      source: "acog_736" }
+      source: "acog_736" },
+    { from: 85, to: 365, title: "Keep checking until your baby's first birthday",
+      text: "CDC's urgent warning signs apply during pregnancy and in the year after delivery, and 30% of pregnancy-related deaths happen between day 43 and one year. Keep doing the daily check, and tell any doctor or nurse you had a baby in the last year.",
+      source: "cdc_hearher" }
+  ];
+
+  // Extra notes after a cesarean birth, from MedlinePlus's C-section page.
+  var CSECTION = [
+    { title: "Your cut (incision)",
+      text: "At first your incision will be slightly raised and darker than the skin around it. It can stay tender for 3 weeks or more. A cut that isn't healing, or that turns red or drains, is a reason to get care right away.",
+      source: "medlineplus_cs" },
+    { title: "Pain should ease after a few days",
+      text: "Pain from the surgery should get better after 2 or 3 days. Pain that gets worse instead is a reason to call your doctor or midwife.",
+      source: "medlineplus_cs" },
+    { title: "Bleeding for up to 6 weeks",
+      text: "You may have bleeding from your vagina for up to 6 weeks after a C-section, just as after a vaginal birth.",
+      source: "medlineplus_cs" }
   ];
 
   function milestonesFor(day) {
@@ -73,20 +89,24 @@
   }
   function compact(d) { return d.replace(/-/g, ""); }
 
-  // events: [{ uid, title, date (YYYY-MM-DD), notes }]
+  // events: [{ uid, title, date (YYYY-MM-DD), notes, time ("HHMM", optional), until (YYYY-MM-DD, daily repeat) }]
+  // All-day events remind her at 9 AM that day. Timed events remind her at the start.
   function buildICS(events, stamp) {
     var lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Fourth Trimester//EN", "CALSCALE:GREGORIAN"];
     events.forEach(function (e) {
       if (rules.parseDate(e.date) === null) return;
+      lines.push("BEGIN:VEVENT", "UID:" + icsEscape(e.uid) + "@fourth-trimester", "DTSTAMP:" + stamp);
+      if (e.time) {
+        var end = ("0" + (Number(e.time.slice(0, 2)) * 100 + Number(e.time.slice(2)) + 10)).slice(-4);
+        lines.push("DTSTART:" + compact(e.date) + "T" + e.time + "00", "DTEND:" + compact(e.date) + "T" + end + "00");
+      } else {
+        lines.push("DTSTART;VALUE=DATE:" + compact(e.date), "DTEND;VALUE=DATE:" + compact(rules.addDays(e.date, 1)));
+      }
+      if (e.until && rules.parseDate(e.until) !== null) lines.push("RRULE:FREQ=DAILY;UNTIL=" + compact(e.until));
       lines.push(
-        "BEGIN:VEVENT",
-        "UID:" + icsEscape(e.uid) + "@fourth-trimester",
-        "DTSTAMP:" + stamp,
-        "DTSTART;VALUE=DATE:" + compact(e.date),
-        "DTEND;VALUE=DATE:" + compact(rules.addDays(e.date, 1)),
         "SUMMARY:" + icsEscape(e.title),
         "DESCRIPTION:" + icsEscape(e.notes || ""),
-        "BEGIN:VALARM", "TRIGGER:-P1D", "ACTION:DISPLAY", "DESCRIPTION:" + icsEscape(e.title), "END:VALARM",
+        "BEGIN:VALARM", "TRIGGER:" + (e.time ? "PT0M" : "PT9H"), "ACTION:DISPLAY", "DESCRIPTION:" + icsEscape(e.title), "END:VALARM",
         "END:VEVENT"
       );
     });
@@ -94,8 +114,17 @@
     return lines.join("\r\n") + "\r\n";
   }
 
-  var api = { MILESTONES: MILESTONES, milestonesFor: milestonesFor, VISITS: VISITS,
-              recommendedVisits: recommendedVisits, FEEDING: FEEDING, buildICS: buildICS, icsEscape: icsEscape };
+  // The day a visit reminder should go off: the window's first day if it's still
+  // ahead, tomorrow if the window is already open, or null once it has passed.
+  function reminderDate(visit, today) {
+    if (rules.daysBetween(today, visit.end) < 0) return null;
+    if (rules.daysBetween(today, visit.start) > 0) return visit.start;
+    var tomorrow = rules.addDays(today, 1);
+    return rules.daysBetween(tomorrow, visit.end) >= 0 ? tomorrow : visit.end;
+  }
+
+  var api = { MILESTONES: MILESTONES, CSECTION: CSECTION, milestonesFor: milestonesFor, VISITS: VISITS,
+              recommendedVisits: recommendedVisits, reminderDate: reminderDate, FEEDING: FEEDING, buildICS: buildICS, icsEscape: icsEscape };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else { root.FT = root.FT || {}; root.FT.content = api; }
 })(this);

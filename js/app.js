@@ -125,9 +125,10 @@
   });
 
   var landing = document.getElementById("landing");
-  // atHome: show the landing page even when data is saved (the logo takes you there).
-  var atHome = false;
   var hist = window.history && typeof window.history.pushState === "function" ? window.history : null;
+  // atHome: show the landing page even when data is saved. The site link always opens
+  // home; only a button, the tabs or the browser's back button open the dashboard.
+  var atHome = !(hist && hist.state && hist.state.ft === "app");
   function showingLanding() { return !!landing && !landing.hidden; }
   function markApp() { if (hist && showingLanding()) hist.pushState({ ft: "app" }, ""); }
   function openApp() { markApp(); atHome = false; lastResult = null; tab = "today"; render(); window.scrollTo(0, 0); }
@@ -701,6 +702,5 @@
     save(); markApp(); atHome = false; lastResult = null; tab = "today"; render(); window.scrollTo(0, 0);
   }
 
-  if (hist && state.profile) hist.replaceState({ ft: "app" }, "");
   render();
 })();

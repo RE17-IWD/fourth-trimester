@@ -70,3 +70,15 @@ ok($("#birth") && !w.localStorage.getItem("fourth-trimester.v1"), "erase returns
 $("#birth").value = "2026-12-20"; submit($("#birth").form);
 ok(/Day \d+ · week/.test($("#progress").textContent), "real setup works");
 ok(errors.length === 0, "no script errors " + errors.join("|"));
+// opening the site link again with data saved still shows the home page first
+{
+  const keep = w.localStorage.getItem("fourth-trimester.v1");
+  const dom2 = new JSDOM(html, { runScripts: "outside-only", url: "https://example.test/", pretendToBeVisual: true, virtualConsole: new VirtualConsole() });
+  const w2 = dom2.window, d2 = w2.document;
+  w2.scrollTo = () => {}; w2.confirm = () => true;
+  w2.localStorage.setItem("fourth-trimester.v1", keep);
+  for (const f of ["js/sources.js", "js/rules.js", "js/content.js", "js/app.js", "js/landing.js"]) w2.eval(fs.readFileSync(path.join(root, f), "utf8"));
+  ok(!d2.querySelector("#landing").hidden && d2.querySelector("#tabs").hidden, "site link opens home even with data saved");
+  [...d2.querySelectorAll("button")].find((b) => b.textContent === "Back to my dashboard").click();
+  ok(d2.querySelector("#landing").hidden && /Day \d+ · week/.test(d2.querySelector("#progress").textContent), "dashboard button opens the saved data");
+}

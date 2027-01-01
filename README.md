@@ -1,6 +1,6 @@
 # Fourth Trimester
 
-A private safety check for the year after birth, where every warning sign and blood pressure line names its public health source.
+Tells new moms when a symptom means call 911, get care now, or tell your doctor, using CDC guidance.
 
 In CDC's 2017–2019 review committee data, 53% of pregnancy-related deaths in the US happened between one week and one year after birth, and 84% were judged preventable ([CDC review committee data](https://www.cdc.gov/maternal-mortality/php/data-research/mmrc/index.html)). Fourth Trimester runs a daily warning-sign check for that whole year, with a recovery guide and checkup schedule for the first 12 weeks. Symptoms and blood pressure combine into one answer, and the app writes the sentence to say on the phone.
 

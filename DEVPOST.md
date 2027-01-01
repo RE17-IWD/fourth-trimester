@@ -4,7 +4,7 @@ Submit by Saturday, January 2, 8:59 PM Pacific (11:59 PM Eastern). Aim for 8:30 
 
 **Project name:** Fourth Trimester
 
-**Tagline:** A private safety check for the year after birth, where every warning sign and blood pressure line names its public health source.
+**Tagline:** Tells new moms when a symptom means call 911, get care now, or tell your doctor, using CDC guidance.
 
 **Track:** Maternal, Child & Reproductive Health
 

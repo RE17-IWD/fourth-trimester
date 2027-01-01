@@ -2,7 +2,7 @@
   "name": "fourth-trimester",
   "version": "1.0.0",
   "private": true,
-  "description": "A private safety check for the year after birth, where every warning sign and blood pressure line names its public health source.",
+  "description": "Tells new moms when a symptom means call 911, get care now, or tell your doctor, using CDC guidance.",
   "scripts": {
     "test": "node --test tests/rules.test.js && node tests/ui.smoke.js",
     "start": "npx --yes serve ."

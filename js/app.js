@@ -123,10 +123,24 @@
     e.preventDefault(); tab = "about"; render(); window.scrollTo(0, 0);
   });
 
+  var landing = document.getElementById("landing");
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest ? e.target.closest("[data-action=sample]") : null;
+    if (t) { e.preventDefault(); loadSample(); }
+  });
+  var home = document.getElementById("home-link");
+  if (home) home.addEventListener("click", function (e) {
+    e.preventDefault(); tab = "today"; render(); window.scrollTo(0, 0);
+  });
+
   function render() {
     app.textContent = "";
     var has = !!state.profile;
     tabs.hidden = !has;
+    var isLanding = !has && tab !== "about";
+    document.body.classList.toggle("landing-mode", isLanding);
+    document.body.classList.toggle("app-mode", !isLanding);
+    if (landing) landing.hidden = !isLanding;
     Array.prototype.forEach.call(tabs.querySelectorAll("button"), function (b) {
       b.setAttribute("aria-current", b.getAttribute("data-tab") === tab ? "page" : "false");
     });
@@ -157,48 +171,7 @@
 
   // ---------- landing and setup ----------
   function viewSetup() {
-    var wrap = el("div");
-    var demoBtn = el("button", { class: "primary", type: "button", onclick: loadSample, text: "See a sample mom on day 9" });
-    var startBtn = el("a", { class: "secondary", href: "#setup", text: "Set up for my baby" });
-    wrap.appendChild(el("section", { class: "hero" },
-      el("div", { class: "hero-text" },
-        el("span", { class: "eyebrow", text: "For the 12 weeks after birth" }),
-        el("h2", null, "Know when recovery after birth ", el("em", { text: "needs care" }), "."),
-        el("p", { class: "big", text: "Fourth Trimester checks CDC's warning signs and your blood pressure every day, then tells you in plain words whether to call 911, get care right away, or tell your doctor. It also keeps your checkups, recovery milestones, feeding help and mood in one place." }),
-        el("div", { class: "cta" }, demoBtn, startBtn)),
-      el("div", { class: "stats" },
-        el("div", { class: "stat" }, el("div", { class: "num", text: "53%" }),
-          el("div", { class: "lbl", text: "of US pregnancy-related deaths happen between one week and one year after birth" }),
-          el("div", { class: "cite", text: "CDC, 1,018 deaths, 2017 to 2019" })),
-        el("div", { class: "stat alt" }, el("div", { class: "num", text: "84%" }),
-          el("div", { class: "lbl", text: "of pregnancy-related deaths were judged preventable" }),
-          el("div", { class: "cite", text: "CDC maternal mortality review committees" })))));
-
-    wrap.appendChild(el("h2", { class: "section-title", text: "Everything a new mom needs to watch, in one place" }));
-    wrap.appendChild(el("p", { class: "section-sub", text: "Every rule comes from CDC, the American Heart Association, ACOG, WHO or MedlinePlus, and the app shows the source next to the advice." }));
-    var feats = [
-      ["alert", "Daily warning-sign check", "CDC's urgent maternal warning signs, sorted by how fast to act."],
-      ["pulse", "Blood pressure log", "Flags readings at the American Heart Association's 140/90 and 160/110 lines."],
-      ["sprout", "Recovery week by week", "What's normal from day 0 to week 12, and what isn't."],
-      ["calendar", "Checkups and reminders", "WHO and ACOG visit dates from the birth date, sent to your phone calendar."],
-      ["drop", "Feeding help", "CDC, WIC and lactation support, plus tips if you formula-feed."],
-      ["smile", "Mood and support", "A weekly 2-question depression screen and hotlines one tap away."]
-    ];
-    wrap.appendChild(el("div", { class: "features" }, feats.map(function (f) {
-      return el("div", { class: "feature" }, el("span", { class: "badge" }, icon(f[0])),
-        el("div", null, el("strong", { text: f[1] }), el("p", { text: f[2] })));
-    })));
-
-    wrap.appendChild(el("h2", { class: "section-title", text: "Clear answers, never a diagnosis" }));
-    wrap.appendChild(el("div", { class: "levels" },
-      el("div", { class: "level-row l-em" }, el("b", { text: "Call 911 now" }), el("span", { text: "Chest pain, trouble breathing, a seizure, thoughts of self-harm, or very high blood pressure with symptoms." })),
-      el("div", { class: "level-row l-ur" }, el("b", { text: "Get care right away" }), el("span", { text: "Every other CDC warning sign, like heavy bleeding, fever or a headache that won't go away." })),
-      el("div", { class: "level-row l-pr" }, el("b", { text: "Tell your provider" }), el("span", { text: "Blood pressure of 140/90 or higher, a sore red breast, or a mood screen of 3 or more." }))));
-    wrap.appendChild(el("div", { class: "trust" },
-      el("div", null, icon("lock"), "No account and no server. Nothing you log leaves your phone."),
-      el("div", null, icon("book"), "Every rule cites its public-health source."),
-      el("div", null, icon("shield"), "18 tests check every warning rule.")));
-
+    var wrap = el("div", { class: "setup-wrap" });
     var f = el("form", { class: "form" });
     var birth = el("input", { type: "date", id: "birth", required: true, max: localToday() });
     var type = el("select", { id: "btype" },
@@ -230,7 +203,7 @@
       delete state.demoToday;
       save(); tab = "today"; render(); window.scrollTo(0, 0);
     });
-    var setup = card("Set up for my baby", el("p", { class: "small-note", text: "Takes 20 seconds. Only the birth date is needed." }), f);
+    var setup = card("Set up for my baby", el("p", { class: "small-note", text: "Takes 20 seconds. Only the birth date is needed, and it never leaves this device." }), f);
     setup.id = "setup";
     wrap.appendChild(setup);
     return wrap;

@@ -9,15 +9,17 @@ const errors = [];
 w.addEventListener("error", (e) => errors.push(e.message));
 w.confirm = () => true; w.print = () => {}; w.scrollTo = () => {};
 w.URL.createObjectURL = () => "blob:x";
-for (const f of ["js/sources.js", "js/rules.js", "js/content.js", "js/app.js"]) w.eval(fs.readFileSync(path.join(root, f), "utf8"));
+for (const f of ["js/sources.js", "js/rules.js", "js/content.js", "js/app.js", "js/landing.js"]) w.eval(fs.readFileSync(path.join(root, f), "utf8"));
 const $ = (s) => d.querySelector(s), $$ = (s) => [...d.querySelectorAll(s)];
 const ok = (c, m) => { if (!c) { console.log("FAIL:", m); process.exitCode = 1; } else console.log("ok:", m); };
 const submit = (form) => form.dispatchEvent(new w.Event("submit", { cancelable: true, bubbles: true }));
 const tab = (t) => $(`button[data-tab=${t}]`).click();
 
 ok($("#birth"), "setup screen shows first");
+ok(!$("#landing").hidden && d.body.classList.contains("landing-mode"), "landing page shows first");
 // sample data
 [...d.querySelectorAll("button")].find((b) => b.textContent === "See a sample mom on day 9").click();
+ok($("#landing").hidden, "landing page hides in the app");
 ok(/Day 9 · week 2 of 12/.test($("#progress").textContent), "progress shows day 9: " + $("#progress").textContent.trim());
 ok($$(".checks input").length === 18, "18 warning signs listed");
 // demo moment: headache + 162/104

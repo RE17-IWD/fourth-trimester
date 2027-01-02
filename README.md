@@ -10,7 +10,7 @@ HackTheCure 2026–27 entry, Maternal, Child & Reproductive Health track.
 
 | Feature | What it does | Rules come from |
 | --- | --- | --- |
-| Warning signs | A daily check of CDC's urgent maternal warning signs and a blood-pressure log. Answers sort into "Call 911 now", "Get medical care right away" or "Tell your doctor or midwife", with a ready-made sentence to say when you call | CDC Hear Her, AWHONN POST-BIRTH, American Heart Association, MedlinePlus |
+| Warning signs | A daily check of CDC's urgent maternal warning signs and a blood-pressure log. Answers sort into "Call 911 now", "Get medical care right away" or "Tell your doctor or midwife", with a ready-made sentence to say when you call | CDC Hear Her, AWHONN POST-BIRTH, ACOG, American Heart Association, MedlinePlus |
 | Recovery milestones | A week-by-week timeline for weeks 0 to 12 | MedlinePlus, ACOG, WHO |
 | Appointment reminders | The WHO and ACOG checkup schedule built from the birth date, your own appointments, and a calendar file your phone can remind you from | WHO 2022, ACOG Committee Opinion 736 |
 | Breastfeeding resources | CDC, WIC and Office on Women's Health help, plus tips for parents who formula-feed | CDC, USDA WIC, womenshealth.gov, MedlinePlus |
@@ -51,11 +51,13 @@ npm test
 
 ## Files
 
-- `index.html`, `style.css`: the page
+- `index.html`, `landing.css`, `js/landing.js`: the home page
+- `style.css`: the app's screens
 - `js/rules.js`: warning signs, blood-pressure categories, EPDS, triage and the call script
 - `js/content.js`: milestones, visit schedule, feeding resources, calendar export
 - `js/sources.js`: every source the app cites
 - `js/app.js`: the screens and local storage
+- `tests/`: rule tests and a click-through test of every screen
 - `vercel.json`: security headers (strict Content Security Policy; the page can't send data anywhere)
 
 ## Limits

@@ -7,7 +7,7 @@
 - The daily check and its calendar reminder run until the baby's first birthday.
 
 **Simulated**
-- "Load sample data" fills in a made-up mother on day 9. It is labeled as sample data on screen.
+- "See a sample mom on day 9" fills in a made-up mother on day 9. It is labeled as sample data on screen.
 
 **Not done yet (next steps)**
 - Testing with new mothers, nurses and midwives.
